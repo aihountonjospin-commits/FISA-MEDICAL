@@ -1,12 +1,18 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 208 56" width="208" height="56" role="img" aria-label="FISA">
-  <defs>
-    <linearGradient id="fisaBlue" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#0B4F9E"/>
-      <stop offset="1" stop-color="#0E8A7E"/>
-    </linearGradient>
-  </defs>
-  <rect x="2" y="5" width="46" height="46" rx="13" fill="url(#fisaBlue)"/>
-  <rect x="20.5" y="13" width="9" height="30" rx="3" fill="#ffffff"/>
-  <rect x="10" y="23.5" width="30" height="9" rx="3" fill="#ffffff"/>
-  <text x="60" y="40" font-family="DM Sans, Segoe UI, Arial, sans-serif" font-size="32" font-weight="800" letter-spacing="3" fill="#0B1A33">FISA</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 660 134" width="660" height="134" role="img" aria-label="FISA — Fondo Internazionale di Solidarietà e Aiuto">
+  <!-- Emblème : deux figures (bleue et rouge) formant un cœur, vague bleue -->
+  <g transform="translate(4 6)">
+    <circle cx="38" cy="16" r="10" fill="#0B4C9C"/>
+    <circle cx="96" cy="16" r="10" fill="#D5192B"/>
+    <path d="M67 40 C 47 16 11 22 7 48 C 4 70 25 86 64 105 C 47 86 38 70 42 56 C 45 46 55 42 67 40 Z" fill="#0B4C9C"/>
+    <path d="M23 46 C 17 58 25 74 49 88" fill="none" stroke="#ffffff" stroke-width="4.5" stroke-linecap="round"/>
+    <path d="M67 40 C 87 16 123 22 127 48 C 130 70 109 86 64 105 C 85 86 96 70 92 56 C 89 46 79 42 67 40 Z" fill="#D5192B"/>
+    <path d="M111 46 C 117 58 109 74 85 88" fill="none" stroke="#ffffff" stroke-width="4.5" stroke-linecap="round"/>
+    <path d="M8 112 C 40 106 74 114 106 104 C 120 100 128 106 132 104 C 116 119 94 122 58 122 C 36 122 20 118 8 112 Z" fill="#1E78C2"/>
+  </g>
+  <!-- Mot-symbole -->
+  <text x="150" y="80" font-family="DM Sans, Segoe UI, Arial, sans-serif" font-size="78" font-weight="800" letter-spacing="1" fill="#0B4C9C">FISA</text>
+  <line x1="378" y1="26" x2="378" y2="84" stroke="#1E5AA8" stroke-width="2"/>
+  <text x="396" y="52" font-family="DM Sans, Segoe UI, Arial, sans-serif" font-size="21" font-weight="600" fill="#0B4C9C">Fondo Internazionale</text>
+  <text x="396" y="78" font-family="DM Sans, Segoe UI, Arial, sans-serif" font-size="21" font-weight="600" fill="#0B4C9C">di Solidarietà e Aiuto</text>
+  <text x="150" y="116" font-family="DM Sans, Segoe UI, Arial, sans-serif" font-size="17" font-style="italic" fill="#0B4C9C">La solidarietà che apre nuove prospettive.</text>
 </svg>

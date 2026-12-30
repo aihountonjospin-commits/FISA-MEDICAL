@@ -1,11 +1,10 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="FISA">
-  <defs>
-    <linearGradient id="fisaBlueM" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#0B4F9E"/>
-      <stop offset="1" stop-color="#0E8A7E"/>
-    </linearGradient>
-  </defs>
-  <rect x="4" y="4" width="56" height="56" rx="16" fill="url(#fisaBlueM)"/>
-  <rect x="27" y="15" width="10" height="34" rx="3.5" fill="#ffffff"/>
-  <rect x="15" y="27" width="34" height="10" rx="3.5" fill="#ffffff"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 140 130" width="140" height="130" role="img" aria-label="FISA">
+  <rect x="0" y="0" width="140" height="130" rx="20" fill="#ffffff"/>
+  <circle cx="42" cy="20" r="11" fill="#0B4C9C"/>
+  <circle cx="98" cy="20" r="11" fill="#D5192B"/>
+  <path d="M70 44 C 49 19 12 25 8 52 C 5 75 27 92 68 112 C 50 92 41 75 45 60 C 48 50 58 46 70 44 Z" fill="#0B4C9C"/>
+  <path d="M27 50 C 21 62 29 78 54 93" fill="none" stroke="#ffffff" stroke-width="4.5" stroke-linecap="round"/>
+  <path d="M70 44 C 91 19 128 25 132 52 C 135 75 113 92 68 112 C 90 92 100 75 96 60 C 93 50 83 46 70 44 Z" fill="#D5192B"/>
+  <path d="M113 50 C 119 62 111 78 86 93" fill="none" stroke="#ffffff" stroke-width="4.5" stroke-linecap="round"/>
+  <path d="M10 120 C 42 114 76 121 108 111 C 121 107 128 113 132 111 C 117 126 95 128 60 128 C 38 128 22 125 10 120 Z" fill="#1E78C2"/>
 </svg>
