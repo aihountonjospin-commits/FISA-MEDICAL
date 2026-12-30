@@ -150,16 +150,19 @@
     applyToggle('med'); applyToggle('banks');
   }
   function toggleLabel(which) {
-    var list = (state.partners || []).filter(function (p) { return p.kind === (which === 'med' ? 'medical' : 'bank'); });
-    if (state.toggles[which]) return H.t('home.hideList');
-    return H.t(which === 'med' ? 'home.showMedicalCta' : 'home.showBanksCta', { n: list.length });
+    var total = (state.partners || []).filter(function (p) { return p.kind === (which === 'med' ? 'medical' : 'bank'); }).length;
+    if (state.toggles[which]) return H.t('home.seeLess');
+    return H.t('home.seeMore', { n: Math.max(0, total - 2) });
   }
   function applyToggle(which) {
     var btn = byId(which === 'med' ? 'btnMed' : 'btnBanks');
     var list = byId(which === 'med' ? 'medList' : 'bankList');
     if (!btn || !list) return;
-    list.hidden = !state.toggles[which];
-    btn.setAttribute('aria-expanded', state.toggles[which] ? 'true' : 'false');
+    var total = (state.partners || []).filter(function (p) { return p.kind === (which === 'med' ? 'medical' : 'bank'); }).length;
+    var expanded = !!state.toggles[which];
+    list.classList.toggle('is-collapsed', !expanded);
+    btn.hidden = total <= 2;
+    btn.setAttribute('aria-expanded', expanded ? 'true' : 'false');
     btn.textContent = toggleLabel(which);
   }
   function loadPartners() {

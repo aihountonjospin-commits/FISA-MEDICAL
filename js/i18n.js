@@ -79,9 +79,9 @@
      - Détection : choix mémorisé > navigator.languages > navigator.language > fr
      - Traductions : locales/<lang>.json (source unique, aussi utilisée par le backend local et les PDF)
      ============================================================ */
-  H.LANGS = ['fr', 'it', 'en', 'pt', 'es'];
-  H.DEFAULT_LANG = 'fr';
-  var INTL = { fr: 'fr-FR', en: 'en-GB', it: 'it-IT', pt: 'pt-PT', es: 'es-ES' };
+  H.LANGS = ['ro', 'fr', 'it', 'en', 'pt', 'es'];
+  H.DEFAULT_LANG = 'ro';
+  var INTL = { ro: 'ro-RO', fr: 'fr-FR', en: 'en-GB', it: 'it-IT', pt: 'pt-PT', es: 'es-ES' };
   var LANG_STORE = 'hope_lang';
 
   H.locale = 'fr';
