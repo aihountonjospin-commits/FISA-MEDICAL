@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="fr">
+<html lang="ro">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -11,12 +11,12 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700;9..40,800&amp;display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/style.css?v=7">
-  <link rel="stylesheet" href="css/fisa.css?v=2">
+  <link rel="stylesheet" href="css/fisa.css?v=3">
   <script src="js/config.js?v=1" defer></script>
-  <script src="js/i18n.js?v=20" defer></script>
+  <script src="js/i18n.js?v=21" defer></script>
   <script src="js/supabase-db.js?v=2" defer></script>
   <script src="js/fisa-pdf.js?v=1" defer></script>
-  <script src="js/app.js?v=31" defer></script>
+  <script src="js/app.js?v=32" defer></script>
 </head>
 <body>
 
@@ -32,6 +32,7 @@
         <label class="lang-pick">
           <span class="sr-only" data-i18n="lang.label">Langue</span>
           <select data-lang-select data-i18n-aria-label="lang.label">
+            <option value="ro" lang="ro">Română</option>
             <option value="fr" lang="fr">Français</option>
             <option value="it" lang="it">Italiano</option>
             <option value="en" lang="en">English</option>
@@ -110,10 +111,10 @@
           <p class="eyebrow" data-i18n="home.networkEyebrow">Réseau médical</p>
           <h2 id="netTitle" data-i18n="home.networkTitle">Établissements de santé partenaires</h2>
           <p class="lead" data-i18n="home.networkText">Une sélection d'établissements publics et privés dans les pays effectivement couverts, avec une attention particulière portée au Portugal et à la zone de l'Union européenne.</p>
+          <div class="partners-grid is-collapsed" id="medList"></div>
           <div class="list-toggle">
-            <button type="button" class="btn btn-primary" id="btnMed" aria-expanded="false" aria-controls="medList">Voir les établissements partenaires</button>
+            <button type="button" class="btn btn-soft" id="btnMed" aria-expanded="false" aria-controls="medList">Voir +</button>
           </div>
-          <div class="partners-grid" id="medList" hidden></div>
           <p class="hint" data-i18n="home.medicalContacts">Contacts médicaux utiles : les courriels sont communiqués aux membres depuis leur espace personnel.</p>
         </section>
 
@@ -122,10 +123,10 @@
           <p class="eyebrow" data-i18n="home.banksEyebrow">Partenaires financiers</p>
           <h2 id="bankTitle" data-i18n="home.banksTitle">Institutions financières partenaires</h2>
           <p class="lead" data-i18n="home.banksText">FISA travaille avec des banques partenaires dans les pays de la zone UE. BNP Paribas est notre principal partenaire financier.</p>
+          <div class="partners-grid is-collapsed" id="bankList"></div>
           <div class="list-toggle">
-            <button type="button" class="btn btn-primary" id="btnBanks" aria-expanded="false" aria-controls="bankList">Voir les banques partenaires</button>
+            <button type="button" class="btn btn-soft" id="btnBanks" aria-expanded="false" aria-controls="bankList">Voir +</button>
           </div>
-          <div class="partners-grid" id="bankList" hidden></div>
         </section>
 
         <!-- ---------- Étapes ---------- -->
@@ -374,7 +375,6 @@
       <h2 id="adhesionTitle">Modalités d'adhésion</h2>
       <div class="fisa-price"><strong id="feeAmount">3 700 €</strong><span data-i18n="home.adhesionPeriod">pour deux ans</span></div>
       <div class="fisa-adhesion-text" id="adhesionText">L'adhésion FISA est fixée à 3 700 € pour deux ans. Elle donne accès à tout le programme : prise en charge médicale rapide, fiable, sécurisée et totalement gratuite pendant les deux années couvrant votre enregistrement, et comprend l'assistance médicale, le réseau médical, la carte de membre et la prise en charge gratuite des soins.</div>
-      <p class="hint" data-i18n="home.adhesionNote">L'adhésion n'est validée qu'après vérification par notre service et confirmation : elle n'est jamais validée automatiquement.</p>
       <div class="form-actions split">
         <button type="button" class="btn btn-primary btn-lg" id="modalStart" data-i18n="home.adhesionCta">Commencer ma demande</button>
         <button type="button" class="btn btn-ghost" data-close-modal data-i18n="common.close">Fermer</button>
