@@ -11,12 +11,12 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700;9..40,800&amp;display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/style.css?v=7">
-  <link rel="stylesheet" href="css/fisa.css?v=1">
+  <link rel="stylesheet" href="css/fisa.css?v=2">
   <script src="js/config.js?v=1" defer></script>
   <script src="js/i18n.js?v=20" defer></script>
   <script src="js/supabase-db.js?v=2" defer></script>
   <script src="js/fisa-pdf.js?v=1" defer></script>
-  <script src="js/app.js?v=30" defer></script>
+  <script src="js/app.js?v=31" defer></script>
 </head>
 <body>
 
@@ -26,7 +26,7 @@
   <header class="site-head">
     <div class="wrap head-row">
       <a class="brand" href="#/" aria-label="FISA">
-        <img class="brand-logo" id="brandLogo" src="assets/images/fisa-logo.svg" alt="FISA" width="208" height="56">
+        <img class="brand-logo" id="brandLogo" src="assets/images/fisa-logo.svg" alt="FISA" width="260" height="53">
       </a>
       <div class="head-right">
         <label class="lang-pick">
@@ -53,7 +53,8 @@
           <h1 id="homeTitle" data-i18n="home.title">Bienvenue sur notre plateforme FISA</h1>
           <p class="lead" id="homeIntro" data-i18n="home.intro">Un dispositif d'assistance médicale conçu pour faciliter votre accès aux soins et vous accompagner dans vos déplacements, au-delà des frontières.</p>
           <div class="hero-actions">
-            <button type="button" class="btn btn-primary btn-lg" id="ctaJoin" data-i18n="home.cta1">Découvrir les modalités d'adhésion</button>
+            <a class="btn btn-primary btn-lg" id="ctaStart" href="#/demande" data-i18n="home.ctaStart">Commencer mon inscription</a>
+            <button type="button" class="btn btn-ghost btn-lg" id="ctaJoin" data-i18n="home.cta1">Découvrir les modalités d'adhésion</button>
             <a class="btn btn-ghost btn-lg" href="#/suivi" data-i18n="home.cta2">Suivre ma demande</a>
           </div>
         </div>
@@ -71,31 +72,31 @@
         <section class="fisa-section" aria-labelledby="svcTitle">
           <p class="eyebrow" data-i18n="home.servicesEyebrow">Nos services</p>
           <h2 id="svcTitle" data-i18n="home.servicesTitle">Une assistance complète, où que vous soyez</h2>
-          <div class="svc-grid">
-            <article class="svc-card">
-              <span class="svc-ico"><img src="assets/icons/hands.svg" alt=""></span>
-              <h3 data-i18n="home.svc1.t">Assistance et orientation médicales</h3>
-              <p data-i18n="home.svc1.d">Un accompagnement pour trouver le bon établissement et accéder rapidement aux soins.</p>
+          <div class="svc-list">
+            <article class="svc-item">
+              <img class="svc-thumb" src="assets/images/services/svc-1.jpg" alt="" loading="lazy" decoding="async">
+              <div class="svc-txt"><h3 data-i18n="home.svc1.t">Assistance et orientation médicales</h3>
+              <p data-i18n="home.svc1.d">Un accompagnement pour trouver le bon établissement et accéder rapidement aux soins.</p></div>
             </article>
-            <article class="svc-card">
-              <span class="svc-ico"><img src="assets/icons/pillar-1.svg" alt=""></span>
-              <h3 data-i18n="home.svc2.t">Réseau d'établissements partenaires</h3>
-              <p data-i18n="home.svc2.d">Informations sur des établissements de santé publics et privés dans les pays couverts.</p>
+            <article class="svc-item">
+              <img class="svc-thumb" src="assets/images/services/svc-2.jpg" alt="" loading="lazy" decoding="async">
+              <div class="svc-txt"><h3 data-i18n="home.svc2.t">Réseau d'établissements partenaires</h3>
+              <p data-i18n="home.svc2.d">Informations sur des établissements de santé publics et privés dans les pays couverts.</p></div>
             </article>
-            <article class="svc-card">
-              <span class="svc-ico"><img src="assets/icons/pillar-2.svg" alt=""></span>
-              <h3 data-i18n="home.svc3.t">Contacts médicaux utiles</h3>
-              <p data-i18n="home.svc3.d">Les contacts utiles selon les pays couverts, mis à disposition des membres.</p>
+            <article class="svc-item">
+              <img class="svc-thumb" src="assets/images/services/svc-3.jpg" alt="" loading="lazy" decoding="async">
+              <div class="svc-txt"><h3 data-i18n="home.svc3.t">Contacts médicaux utiles</h3>
+              <p data-i18n="home.svc3.d">Les contacts utiles selon les pays couverts, mis à disposition des membres.</p></div>
             </article>
-            <article class="svc-card">
-              <span class="svc-ico"><img src="assets/icons/pillar-3.svg" alt=""></span>
-              <h3 data-i18n="home.svc4.t">Accompagnement dans les démarches</h3>
-              <p data-i18n="home.svc4.d">Aide pour les formalités d'accès aux soins pendant vos déplacements.</p>
+            <article class="svc-item">
+              <img class="svc-thumb" src="assets/images/services/svc-4.jpg" alt="" loading="lazy" decoding="async">
+              <div class="svc-txt"><h3 data-i18n="home.svc4.t">Accompagnement dans les démarches</h3>
+              <p data-i18n="home.svc4.d">Aide pour les formalités d'accès aux soins pendant vos déplacements.</p></div>
             </article>
-            <article class="svc-card">
-              <span class="svc-ico"><img src="assets/icons/pillar-4.svg" alt=""></span>
-              <h3 data-i18n="home.svc5.t">Carte de membre</h3>
-              <p data-i18n="home.svc5.d">Délivrée après validation de l'adhésion, elle donne accès à tous les services dans la zone UE.</p>
+            <article class="svc-item">
+              <img class="svc-thumb" src="assets/images/services/svc-5.jpg" alt="" loading="lazy" decoding="async">
+              <div class="svc-txt"><h3 data-i18n="home.svc5.t">Carte de membre</h3>
+              <p data-i18n="home.svc5.d">Délivrée après validation de l'adhésion, elle donne accès à tous les services dans la zone UE.</p></div>
             </article>
           </div>
           <div class="coverage-banner">
@@ -109,7 +110,10 @@
           <p class="eyebrow" data-i18n="home.networkEyebrow">Réseau médical</p>
           <h2 id="netTitle" data-i18n="home.networkTitle">Établissements de santé partenaires</h2>
           <p class="lead" data-i18n="home.networkText">Une sélection d'établissements publics et privés dans les pays effectivement couverts, avec une attention particulière portée au Portugal et à la zone de l'Union européenne.</p>
-          <div class="partners-grid" id="medList"></div>
+          <div class="list-toggle">
+            <button type="button" class="btn btn-primary" id="btnMed" aria-expanded="false" aria-controls="medList">Voir les établissements partenaires</button>
+          </div>
+          <div class="partners-grid" id="medList" hidden></div>
           <p class="hint" data-i18n="home.medicalContacts">Contacts médicaux utiles : les courriels sont communiqués aux membres depuis leur espace personnel.</p>
         </section>
 
@@ -118,7 +122,10 @@
           <p class="eyebrow" data-i18n="home.banksEyebrow">Partenaires financiers</p>
           <h2 id="bankTitle" data-i18n="home.banksTitle">Institutions financières partenaires</h2>
           <p class="lead" data-i18n="home.banksText">FISA travaille avec des banques partenaires dans les pays de la zone UE. BNP Paribas est notre principal partenaire financier.</p>
-          <div class="partners-grid" id="bankList"></div>
+          <div class="list-toggle">
+            <button type="button" class="btn btn-primary" id="btnBanks" aria-expanded="false" aria-controls="bankList">Voir les banques partenaires</button>
+          </div>
+          <div class="partners-grid" id="bankList" hidden></div>
         </section>
 
         <!-- ---------- Étapes ---------- -->
@@ -134,7 +141,8 @@
             <li class="step-card"><span class="step-num" aria-hidden="true">6</span><h3 data-i18n="home.steps6.t">Carte de membre et services</h3><p data-i18n="home.steps6.d">Votre carte de membre et les informations du réseau médical vous sont alors mis à disposition.</p></li>
           </ol>
           <div class="cta-band">
-            <button type="button" class="btn btn-primary btn-lg" data-open-modal data-i18n="home.cta1">Découvrir les modalités d'adhésion</button>
+            <a class="btn btn-primary btn-lg" href="#/demande" data-i18n="home.ctaStart">Commencer mon inscription</a>
+            <button type="button" class="btn btn-ghost btn-lg" data-open-modal data-i18n="home.cta1">Découvrir les modalités d'adhésion</button>
             <a class="btn btn-ghost btn-lg" href="#/suivi" data-i18n="home.cta2">Suivre ma demande</a>
           </div>
         </section>
