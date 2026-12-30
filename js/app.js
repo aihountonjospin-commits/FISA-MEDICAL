@@ -9,6 +9,26 @@
   var MAX_PHOTO = 5 * 1024 * 1024;
   var PHOTO_EXT = ['jpg', 'jpeg', 'png', 'webp'];
 
+  /* Logos des partenaires (fichiers locaux assets/partners/<slug>.png) */
+  var PARTNER_LOGO_ALIAS = {
+    'centro-hospitalar-universitario-de-sao-joao': 'centro-hospitalar-sao-joao',
+    'hopital-de-la-pitie-salpetriere': 'hopital-pitie-salpetriere',
+    'hospital-universitario-la-paz': 'hospital-la-paz'
+  };
+  var PARTNER_LOGO_SLUGS = ['bnp-paribas', 'caixa-geral-de-depositos', 'societe-generale', 'credit-agricole', 'millennium-bcp', 'novo-banco', 'santander', 'bbva', 'caixabank', 'intesa-sanpaolo', 'unicredit', 'banco-bpm', 'deutsche-bank', 'commerzbank', 'hospital-da-luz', 'hospital-cuf-descobertas', 'hospital-de-santa-maria', 'hospital-lusiadas', 'centro-hospitalar-sao-joao', 'hospital-garcia-de-orta', 'hopital-pitie-salpetriere', 'hopital-europeen-georges-pompidou', 'hospices-civils-de-lyon', 'hospital-clinic-de-barcelona', 'hospital-la-paz', 'policlinico-gemelli', 'ospedale-niguarda'];
+  function slugify(name) {
+    var s = String(name || '');
+    try { s = s.normalize('NFD').replace(/[\u0300-\u036f]/g, ''); } catch (e) { /* ignore */ }
+    return s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+  }
+  function partnerLogoFile(p) {
+    if (p && p.logo) return p.logo;
+    var sl = slugify(p && p.name);
+    if (PARTNER_LOGO_ALIAS[sl]) sl = PARTNER_LOGO_ALIAS[sl];
+    if (PARTNER_LOGO_SLUGS.indexOf(sl) !== -1) return 'assets/partners/' + sl + '.png';
+    return '';
+  }
+
   var state = {
     view: 'home',
     face: 'form',
@@ -16,7 +36,8 @@
     partners: [],
     photo: null,
     sent: null,
-    lastDossier: null
+    lastDossier: null,
+    toggles: { med: false, banks: false }
   };
 
   /* ============================ ROUTEUR ============================ */
@@ -89,8 +110,12 @@
   function partnerCard(p) {
     var card = el('article', 'partner-card' + (p.official ? ' official' : ''));
     var lg = el('div', 'partner-logo');
-    if (p.logo) { var im = document.createElement('img'); im.src = p.logo; im.alt = p.name || ''; im.loading = 'lazy'; lg.appendChild(im); }
-    else lg.appendChild(el('span', 'partner-mono', monogram(p.name)));
+    var file = partnerLogoFile(p);
+    if (file) {
+      var im = document.createElement('img'); im.src = file; im.alt = p.name || ''; im.loading = 'lazy';
+      im.onerror = function () { im.onerror = null; lg.textContent = ''; lg.appendChild(el('span', 'partner-mono', monogram(p.name))); };
+      lg.appendChild(im);
+    } else lg.appendChild(el('span', 'partner-mono', monogram(p.name)));
     card.appendChild(lg);
     var body = el('div', 'partner-body');
     var h3 = el('h3', null, p.name || '');
@@ -122,6 +147,20 @@
     var ml = byId('medList'), bkl = byId('bankList');
     if (ml) { ml.textContent = ''; if (!med.length) ml.appendChild(el('p', 'muted', H.t('home.partnersEmpty'))); else med.forEach(function (p) { ml.appendChild(partnerCard(p)); }); }
     if (bkl) { bkl.textContent = ''; if (!banks.length) bkl.appendChild(el('p', 'muted', H.t('home.partnersEmpty'))); else banks.forEach(function (p) { bkl.appendChild(partnerCard(p)); }); }
+    applyToggle('med'); applyToggle('banks');
+  }
+  function toggleLabel(which) {
+    var list = (state.partners || []).filter(function (p) { return p.kind === (which === 'med' ? 'medical' : 'bank'); });
+    if (state.toggles[which]) return H.t('home.hideList');
+    return H.t(which === 'med' ? 'home.showMedicalCta' : 'home.showBanksCta', { n: list.length });
+  }
+  function applyToggle(which) {
+    var btn = byId(which === 'med' ? 'btnMed' : 'btnBanks');
+    var list = byId(which === 'med' ? 'medList' : 'bankList');
+    if (!btn || !list) return;
+    list.hidden = !state.toggles[which];
+    btn.setAttribute('aria-expanded', state.toggles[which] ? 'true' : 'false');
+    btn.textContent = toggleLabel(which);
   }
   function loadPartners() {
     return H.api('/api/public/partners').then(function (r) { state.partners = r || []; renderPartners(); }, function () { /* ignore */ });
@@ -359,6 +398,10 @@
     byId('accessForm').addEventListener('submit', onAccess);
     byId('logoutBtn').addEventListener('click', onLogout);
     byId('ctaJoin').addEventListener('click', openModal);
+    ['med', 'banks'].forEach(function (which) {
+      var tbtn = byId(which === 'med' ? 'btnMed' : 'btnBanks');
+      if (tbtn) tbtn.addEventListener('click', function () { state.toggles[which] = !state.toggles[which]; applyToggle(which); });
+    });
     byId('modalStart').addEventListener('click', function () { closeModal(); location.hash = '#/demande'; });
     each('[data-open-modal]', function (b) { b.addEventListener('click', openModal); });
     each('[data-close-modal]', function (b) { b.addEventListener('click', closeModal); });
