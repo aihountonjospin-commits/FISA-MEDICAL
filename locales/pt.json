@@ -12,6 +12,8 @@
   "home.intro": "Um sistema de assistência médica concebido para facilitar o seu acesso aos cuidados e apoiá-lo nas suas viagens, além-fronteiras.",
   "home.cta1": "Conheça os termos de adesão",
   "home.ctaStart": "Iniciar a minha inscrição",
+  "home.seeMore": "Ver + ({n})",
+  "home.seeLess": "Ver −",
   "home.showMedicalCta": "Ver os estabelecimentos parceiros ({n})",
   "home.showBanksCta": "Ver os bancos parceiros ({n})",
   "home.hideList": "Ocultar a lista",

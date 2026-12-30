@@ -12,6 +12,8 @@
   "home.intro": "A medical assistance system designed to facilitate your access to care and support you in your travels, beyond borders.",
   "home.cta1": "Discover the membership terms",
   "home.ctaStart": "Start my registration",
+  "home.seeMore": "View + ({n})",
+  "home.seeLess": "View −",
   "home.showMedicalCta": "Show partner hospitals ({n})",
   "home.showBanksCta": "Show partner banks ({n})",
   "home.hideList": "Hide the list",

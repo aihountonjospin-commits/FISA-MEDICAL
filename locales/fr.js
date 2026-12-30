@@ -13,6 +13,8 @@
   "home.intro": "Un dispositif d'assistance médicale conçu pour faciliter votre accès aux soins et vous accompagner dans vos déplacements, au-delà des frontières.",
   "home.cta1": "Découvrir les modalités d'adhésion",
   "home.ctaStart": "Commencer mon inscription",
+  "home.seeMore": "Voir + ({n})",
+  "home.seeLess": "Voir −",
   "home.showMedicalCta": "Voir les établissements partenaires ({n})",
   "home.showBanksCta": "Voir les banques partenaires ({n})",
   "home.hideList": "Masquer la liste",
