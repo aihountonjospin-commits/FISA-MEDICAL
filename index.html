@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>FISA · Demande d'adhésion</title>
+  <meta name="description" content="FISA — plateforme d'adhésion à un dispositif d'assistance médicale internationale : demande en ligne, suivi du dossier, carte de membre.">
+  <meta name="theme-color" content="#0B3F73">
+  <link rel="icon" type="image/svg+xml" href="assets/images/fisa-mark.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700;9..40,800&amp;display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css?v=7">
+  <link rel="stylesheet" href="css/fisa.css?v=1">
+  <script src="js/config.js?v=1" defer></script>
+  <script src="js/i18n.js?v=20" defer></script>
+  <script src="js/supabase-db.js?v=2" defer></script>
+  <script src="js/fisa-pdf.js?v=1" defer></script>
+  <script src="js/app.js?v=30" defer></script>
+</head>
+<body>
+
+  <a class="skip-link" href="#contenu" data-i18n="nav.skip">Aller au contenu</a>
+
+  <!-- ==================== EN-TÊTE ==================== -->
+  <header class="site-head">
+    <div class="wrap head-row">
+      <a class="brand" href="#/" aria-label="FISA">
+        <img class="brand-logo" id="brandLogo" src="assets/images/fisa-logo.svg" alt="FISA" width="208" height="56">
+      </a>
+      <div class="head-right">
+        <label class="lang-pick">
+          <span class="sr-only" data-i18n="lang.label">Langue</span>
+          <select data-lang-select data-i18n-aria-label="lang.label">
+            <option value="fr" lang="fr">Français</option>
+            <option value="it" lang="it">Italiano</option>
+            <option value="en" lang="en">English</option>
+            <option value="pt" lang="pt">Português</option>
+            <option value="es" lang="es">Español</option>
+          </select>
+        </label>
+      </div>
+    </div>
+  </header>
+
+  <main id="contenu">
+
+    <!-- ==================== ACCUEIL ==================== -->
+    <section class="view view-home" data-view="home">
+      <div class="wrap hero">
+        <div class="hero-copy">
+          <p class="eyebrow home-kicker" data-i18n="home.kicker">Plateforme d'adhésion FISA</p>
+          <h1 id="homeTitle" data-i18n="home.title">Bienvenue sur notre plateforme FISA</h1>
+          <p class="lead" id="homeIntro" data-i18n="home.intro">Un dispositif d'assistance médicale conçu pour faciliter votre accès aux soins et vous accompagner dans vos déplacements, au-delà des frontières.</p>
+          <div class="hero-actions">
+            <button type="button" class="btn btn-primary btn-lg" id="ctaJoin" data-i18n="home.cta1">Découvrir les modalités d'adhésion</button>
+            <a class="btn btn-ghost btn-lg" href="#/suivi" data-i18n="home.cta2">Suivre ma demande</a>
+          </div>
+        </div>
+        <figure class="hero-art">
+          <img src="https://images.pexels.com/photos/339620/pexels-photo-339620.jpeg?auto=compress&amp;cs=tinysrgb&amp;w=1200" alt="Une personne âgée tient la main de son aidant, dans une ambiance chaleureuse" data-i18n-alt="home.artAlt" loading="eager" decoding="async" width="1200" height="675" onerror="this.onerror=null;this.src='assets/images/accueil-illustration.svg';">
+          <figcaption class="hero-badge">
+            <strong data-i18n="home.badgeTitle">Zone UE &amp; international</strong>
+            <span data-i18n="home.badgeText">Un accompagnement au-delà des frontières</span>
+          </figcaption>
+        </figure>
+      </div>
+
+      <!-- ---------- Services ---------- -->
+      <div class="wrap">
+        <section class="fisa-section" aria-labelledby="svcTitle">
+          <p class="eyebrow" data-i18n="home.servicesEyebrow">Nos services</p>
+          <h2 id="svcTitle" data-i18n="home.servicesTitle">Une assistance complète, où que vous soyez</h2>
+          <div class="svc-grid">
+            <article class="svc-card">
+              <span class="svc-ico"><img src="assets/icons/hands.svg" alt=""></span>
+              <h3 data-i18n="home.svc1.t">Assistance et orientation médicales</h3>
+              <p data-i18n="home.svc1.d">Un accompagnement pour trouver le bon établissement et accéder rapidement aux soins.</p>
+            </article>
+            <article class="svc-card">
+              <span class="svc-ico"><img src="assets/icons/pillar-1.svg" alt=""></span>
+              <h3 data-i18n="home.svc2.t">Réseau d'établissements partenaires</h3>
+              <p data-i18n="home.svc2.d">Informations sur des établissements de santé publics et privés dans les pays couverts.</p>
+            </article>
+            <article class="svc-card">
+              <span class="svc-ico"><img src="assets/icons/pillar-2.svg" alt=""></span>
+              <h3 data-i18n="home.svc3.t">Contacts médicaux utiles</h3>
+              <p data-i18n="home.svc3.d">Les contacts utiles selon les pays couverts, mis à disposition des membres.</p>
+            </article>
+            <article class="svc-card">
+              <span class="svc-ico"><img src="assets/icons/pillar-3.svg" alt=""></span>
+              <h3 data-i18n="home.svc4.t">Accompagnement dans les démarches</h3>
+              <p data-i18n="home.svc4.d">Aide pour les formalités d'accès aux soins pendant vos déplacements.</p>
+            </article>
+            <article class="svc-card">
+              <span class="svc-ico"><img src="assets/icons/pillar-4.svg" alt=""></span>
+              <h3 data-i18n="home.svc5.t">Carte de membre</h3>
+              <p data-i18n="home.svc5.d">Délivrée après validation de l'adhésion, elle donne accès à tous les services dans la zone UE.</p>
+            </article>
+          </div>
+          <div class="coverage-banner">
+            <strong data-i18n="home.coverageTitle">Prise en charge intégrale</strong>
+            <span data-i18n="home.coverageText">Les soins, les frais de traitements médicaux et le suivi médical à domicile sont pris en charge intégralement pour les membres.</span>
+          </div>
+        </section>
+
+        <!-- ---------- Réseau médical ---------- -->
+        <section class="fisa-section" id="network" aria-labelledby="netTitle">
+          <p class="eyebrow" data-i18n="home.networkEyebrow">Réseau médical</p>
+          <h2 id="netTitle" data-i18n="home.networkTitle">Établissements de santé partenaires</h2>
+          <p class="lead" data-i18n="home.networkText">Une sélection d'établissements publics et privés dans les pays effectivement couverts, avec une attention particulière portée au Portugal et à la zone de l'Union européenne.</p>
+          <div class="partners-grid" id="medList"></div>
+          <p class="hint" data-i18n="home.medicalContacts">Contacts médicaux utiles : les courriels sont communiqués aux membres depuis leur espace personnel.</p>
+        </section>
+
+        <!-- ---------- Partenaires financiers ---------- -->
+        <section class="fisa-section" id="banks" aria-labelledby="bankTitle">
+          <p class="eyebrow" data-i18n="home.banksEyebrow">Partenaires financiers</p>
+          <h2 id="bankTitle" data-i18n="home.banksTitle">Institutions financières partenaires</h2>
+          <p class="lead" data-i18n="home.banksText">FISA travaille avec des banques partenaires dans les pays de la zone UE. BNP Paribas est notre principal partenaire financier.</p>
+          <div class="partners-grid" id="bankList"></div>
+        </section>
+
+        <!-- ---------- Étapes ---------- -->
+        <section class="fisa-section" aria-labelledby="stepsTitle">
+          <p class="eyebrow" data-i18n="home.stepsEyebrow">Comment ça se passe</p>
+          <h2 id="stepsTitle" data-i18n="home.stepsTitle">Le parcours de votre demande</h2>
+          <ol class="steps-grid fisa-steps">
+            <li class="step-card"><span class="step-num" aria-hidden="true">1</span><h3 data-i18n="home.steps1.t">Soumission de la demande</h3><p data-i18n="home.steps1.d">Vous complétez le formulaire d'adhésion en ligne.</p></li>
+            <li class="step-card"><span class="step-num" aria-hidden="true">2</span><h3 data-i18n="home.steps2.t">Réception et enregistrement</h3><p data-i18n="home.steps2.d">Votre dossier est enregistré et une référence unique vous est attribuée.</p></li>
+            <li class="step-card"><span class="step-num" aria-hidden="true">3</span><h3 data-i18n="home.steps3.t">Vérification</h3><p data-i18n="home.steps3.d">Le service responsable vérifie les informations transmises.</p></li>
+            <li class="step-card"><span class="step-num" aria-hidden="true">4</span><h3 data-i18n="home.steps4.t">Décision et conditions</h3><p data-i18n="home.steps4.d">Vous recevez la décision et, le cas échéant, les conditions d'adhésion.</p></li>
+            <li class="step-card"><span class="step-num" aria-hidden="true">5</span><h3 data-i18n="home.steps5.t">Confirmation de l'adhésion</h3><p data-i18n="home.steps5.d">L'adhésion est confirmée après validation par nos services.</p></li>
+            <li class="step-card"><span class="step-num" aria-hidden="true">6</span><h3 data-i18n="home.steps6.t">Carte de membre et services</h3><p data-i18n="home.steps6.d">Votre carte de membre et les informations du réseau médical vous sont alors mis à disposition.</p></li>
+          </ol>
+          <div class="cta-band">
+            <button type="button" class="btn btn-primary btn-lg" data-open-modal data-i18n="home.cta1">Découvrir les modalités d'adhésion</button>
+            <a class="btn btn-ghost btn-lg" href="#/suivi" data-i18n="home.cta2">Suivre ma demande</a>
+          </div>
+        </section>
+      </div>
+    </section>
+
+    <!-- ==================== DEMANDE D'ADHÉSION ==================== -->
+    <section class="view" data-view="demande" hidden>
+      <div class="wrap narrow">
+
+        <div id="formFace">
+          <header class="page-head">
+            <p class="eyebrow" data-i18n="form.eyebrow">Demande d'adhésion</p>
+            <h1 data-i18n="form.title">Formulaire d'adhésion FISA</h1>
+            <p class="lead" data-i18n="form.lead">Complétez les informations ci-dessous. Les champs marqués d'un astérisque (*) sont obligatoires.</p>
+          </header>
+
+          <form id="appForm" novalidate autocomplete="on">
+            <fieldset class="fset">
+              <legend data-i18n="form.sec.identity">Informations personnelles</legend>
+              <div class="grid-2">
+                <div class="field" data-field="last_name">
+                  <label for="lastName"><span data-i18n="f.last_name">Nom</span> <span class="req" aria-hidden="true">*</span></label>
+                  <input id="lastName" name="last_name" type="text" autocomplete="family-name" maxlength="80" required>
+                  <p class="err" id="err_last_name"></p>
+                </div>
+                <div class="field" data-field="first_name">
+                  <label for="firstName"><span data-i18n="f.first_name">Prénom</span> <span class="req" aria-hidden="true">*</span></label>
+                  <input id="firstName" name="first_name" type="text" autocomplete="given-name" maxlength="80" required>
+                  <p class="err" id="err_first_name"></p>
+                </div>
+                <div class="field" data-field="birth_date">
+                  <label for="birthDate"><span data-i18n="f.birth_date">Date de naissance</span> <span class="req" aria-hidden="true">*</span></label>
+                  <input id="birthDate" name="birth_date" type="date" autocomplete="bday" required>
+                  <p class="err" id="err_birth_date"></p>
+                </div>
+                <div class="field" data-field="country">
+                  <label for="country"><span data-i18n="f.country">Pays de résidence</span> <span class="req" aria-hidden="true">*</span></label>
+                  <input id="country" name="country" type="text" autocomplete="country-name" maxlength="80" required>
+                  <p class="err" id="err_country"></p>
+                </div>
+                <div class="field" data-field="phone">
+                  <label for="phone"><span data-i18n="f.phone">Numéro de téléphone</span> <span class="req" aria-hidden="true">*</span></label>
+                  <input id="phone" name="phone" type="tel" autocomplete="tel" inputmode="tel" maxlength="30" required>
+                  <p class="err" id="err_phone"></p>
+                </div>
+                <div class="field" data-field="email">
+                  <label for="email"><span data-i18n="f.email">Adresse e-mail</span> <span class="req" aria-hidden="true">*</span></label>
+                  <input id="email" name="email" type="email" autocomplete="email" inputmode="email" spellcheck="false" maxlength="160" required>
+                  <p class="err" id="err_email"></p>
+                </div>
+              </div>
+            </fieldset>
+
+            <fieldset class="fset">
+              <legend data-i18n="form.sec.travel">Déplacements et urgence</legend>
+              <div class="grid-2">
+                <div class="field span-2" data-field="travel_countries">
+                  <label for="travelCountries" data-i18n="f.travel_countries">Pays dans lesquels vous voyagez régulièrement (facultatif)</label>
+                  <input id="travelCountries" name="travel_countries" type="text" maxlength="300">
+                  <p class="err" id="err_travel_countries"></p>
+                </div>
+                <div class="field" data-field="emergency_name">
+                  <label for="emergencyName"><span data-i18n="f.emergency_name">Personne à contacter en cas d'urgence — nom</span> <span class="req" aria-hidden="true">*</span></label>
+                  <input id="emergencyName" name="emergency_name" type="text" maxlength="120" required>
+                  <p class="err" id="err_emergency_name"></p>
+                </div>
+                <div class="field" data-field="emergency_phone">
+                  <label for="emergencyPhone"><span data-i18n="f.emergency_phone">Téléphone de la personne à contacter</span> <span class="req" aria-hidden="true">*</span></label>
+                  <input id="emergencyPhone" name="emergency_phone" type="tel" inputmode="tel" maxlength="30" required>
+                  <p class="err" id="err_emergency_phone"></p>
+                </div>
+              </div>
+            </fieldset>
+
+            <fieldset class="fset">
+              <legend data-i18n="form.sec.photo">Photo pour la carte de membre</legend>
+              <p class="hint" data-i18n="form.photoHint">JPG, PNG ou WEBP, 5 Mo maximum. Cette photo servira uniquement à votre carte de membre, après validation de l'adhésion.</p>
+              <div class="field" data-field="photo">
+                <label for="photoInput"><span data-i18n="f.photo">Photo de face</span> <span class="req" aria-hidden="true">*</span></label>
+                <label class="btn-soft">
+                  <span data-i18n="form.photoChoose">Choisir une photo</span>
+                  <input type="file" id="photoInput" class="sr-only" accept="image/jpeg,image/png,image/webp">
+                </label>
+                <p class="doc-file" id="photoName"></p>
+                <p class="err" id="err_photo"></p>
+              </div>
+            </fieldset>
+
+            <div class="field consent" data-field="consent">
+              <label class="check">
+                <input type="checkbox" id="consent" name="consent" value="1">
+                <span data-i18n="form.consent">J'accepte que mes données personnelles soient traitées dans le cadre de l'examen de ma demande d'adhésion FISA, conformément à la réglementation applicable.</span>
+              </label>
+              <p class="err" id="err_consent"></p>
+            </div>
+
+            <div class="form-actions">
+              <button type="submit" class="btn btn-primary btn-lg" id="btnSend" data-i18n="form.submit">Envoyer ma demande</button>
+            </div>
+          </form>
+        </div>
+
+        <!-- ---------- Confirmation ---------- -->
+        <div id="successFace" hidden>
+          <div class="done">
+            <div class="done-check" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 12.6l5 4.9L19.5 6.9"/></svg>
+            </div>
+            <p class="eyebrow" data-i18n="success.eyebrow">Confirmation d'envoi</p>
+            <h1 data-i18n="success.title">Votre demande a bien été enregistrée</h1>
+            <p class="lead" data-i18n="success.lead">Conservez votre référence et votre code d'accès : ils permettent de suivre votre dossier à tout moment.</p>
+            <div class="done-keys">
+              <div class="key-box">
+                <span data-i18n="success.ref">Référence de votre demande</span>
+                <strong id="outRef">…</strong>
+              </div>
+              <div class="key-box">
+                <span data-i18n="success.code">Code d'accès personnel</span>
+                <strong id="outCode">…</strong>
+              </div>
+            </div>
+            <div class="done-actions">
+              <a class="btn btn-primary btn-lg" id="dlPdf" href="/api/tracking/pdf" data-i18n="success.dlPdf">Télécharger mon récapitulatif PDF</a>
+              <button type="button" class="btn btn-ghost" id="btnCopy" data-i18n="success.copy">Copier mes accès</button>
+            </div>
+            <p class="done-track"><a href="#/suivi" data-i18n="success.track">Suivre ma demande</a></p>
+            <p class="hint" data-i18n="success.note">Votre adhésion sera étudiée par nos services. Elle n'est pas validée automatiquement : vous recevrez la décision dans votre suivi.</p>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- ==================== SUIVI ==================== -->
+    <section class="view" data-view="suivi" hidden>
+      <div class="wrap narrow">
+
+        <div id="accessCard">
+          <header class="page-head center">
+            <p class="eyebrow" data-i18n="track.eyebrow">Espace personnel</p>
+            <h1 data-i18n="track.title">Suivre ma demande</h1>
+            <p class="lead" data-i18n="track.lead">Saisissez la référence de votre demande et votre code d'accès personnel, remis lors de l'envoi.</p>
+          </header>
+          <form id="accessForm" class="access-form" novalidate>
+            <div class="field" data-field="ref">
+              <label for="refInput" data-i18n="track.ref">Référence</label>
+              <input id="refInput" type="text" autocomplete="off" spellcheck="false" maxlength="40" placeholder="FISA-XXXXXX">
+            </div>
+            <div class="field" data-field="code">
+              <label for="codeInput" data-i18n="track.code">Code d'accès personnel</label>
+              <input id="codeInput" type="text" autocomplete="off" spellcheck="false" maxlength="12" placeholder="XXXX-XXXX">
+            </div>
+            <button type="submit" class="btn btn-primary btn-lg" id="accessBtn" data-i18n="track.btn">Consulter mon dossier</button>
+          </form>
+          <p class="form-error" id="accessError" role="alert" hidden></p>
+        </div>
+
+        <div id="dossierView" hidden>
+          <header class="dossier-head">
+            <div>
+              <p class="eyebrow" data-i18n="track.eyebrow">Espace personnel</p>
+              <h1 id="dossierName">…</h1>
+              <p class="dossier-ref"><span data-i18n="track.refLabel">Référence</span> · <b id="tmRef">…</b></p>
+            </div>
+            <span class="status-pill" id="statusPill">…</span>
+          </header>
+          <div class="status-panel">
+            <h2 id="statusTitle">…</h2>
+            <p id="statusDesc">…</p>
+          </div>
+          <dl class="meta">
+            <div><dt data-i18n="track.submitted">Envoyée le</dt><dd id="tmSubmitted">…</dd></div>
+            <div><dt data-i18n="track.updated">Dernière mise à jour</dt><dd id="tmUpdated">…</dd></div>
+          </dl>
+
+          <div id="memberBox" hidden>
+            <h2 class="timeline-title" data-i18n="member.title">Ma carte de membre</h2>
+            <div class="member-card-ui">
+              <div class="mc-head">
+                <span class="mc-brand">FISA</span>
+                <span class="mc-title" data-i18n="card.title">CARTE DE MEMBRE</span>
+              </div>
+              <div class="mc-body">
+                <div class="mc-photo"><img id="memberPhoto" alt=""></div>
+                <div class="mc-info">
+                  <strong id="mcName"></strong>
+                  <dl>
+                    <div><dt data-i18n="member.no">Numéro de membre</dt><dd id="mcNo"></dd></div>
+                    <div><dt data-i18n="member.valid">Validité</dt><dd id="mcValid"></dd></div>
+                    <div><dt data-i18n="member.issued">Date d'émission</dt><dd id="mcIssued"></dd></div>
+                    <div><dt data-i18n="member.code">Référence de vérification</dt><dd id="mcCode"></dd></div>
+                  </dl>
+                </div>
+              </div>
+            </div>
+            <p class="hint" data-i18n="member.printNote">Présentez cette carte avec une pièce d'identité.</p>
+            <div class="dossier-actions">
+              <a class="btn btn-primary" id="cardPdf" href="/api/tracking/card" data-i18n="member.dlPdf">Télécharger ma carte (PDF)</a>
+            </div>
+          </div>
+
+          <h2 class="timeline-title" data-i18n="track.history">Historique de votre demande</h2>
+          <ol class="timeline" id="timeline"></ol>
+          <div class="dossier-actions">
+            <a class="btn btn-primary" id="pdfLink" href="/api/tracking/pdf" data-i18n="track.pdf">Télécharger mon récapitulatif PDF</a>
+            <button type="button" class="btn btn-ghost" id="logoutBtn" data-i18n="track.logout">Fermer la session</button>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="site-foot">
+    <div class="wrap foot-row">
+      <span data-i18n="home.footNote">FISA · Assistance médicale internationale</span>
+      <span class="foot-contact"><a id="footMail" href="mailto:contact@fisa-assistance.eu">contact@fisa-assistance.eu</a></span>
+    </div>
+  </footer>
+
+  <!-- ==================== MODALE : MODALITÉS D'ADHÉSION ==================== -->
+  <div class="fisa-modal" id="adhesionModal" hidden role="dialog" aria-modal="true" aria-labelledby="adhesionTitle">
+    <div class="fisa-modal-backdrop" data-close-modal></div>
+    <div class="fisa-modal-card" role="document">
+      <button type="button" class="fisa-modal-close" data-close-modal aria-label="Fermer">×</button>
+      <p class="eyebrow" data-i18n="home.kicker">Plateforme d'adhésion FISA</p>
+      <h2 id="adhesionTitle">Modalités d'adhésion</h2>
+      <div class="fisa-price"><strong id="feeAmount">3 700 €</strong><span data-i18n="home.adhesionPeriod">pour deux ans</span></div>
+      <div class="fisa-adhesion-text" id="adhesionText">L'adhésion FISA est fixée à 3 700 € pour deux ans. Elle donne accès à tout le programme : prise en charge médicale rapide, fiable, sécurisée et totalement gratuite pendant les deux années couvrant votre enregistrement, et comprend l'assistance médicale, le réseau médical, la carte de membre et la prise en charge gratuite des soins.</div>
+      <p class="hint" data-i18n="home.adhesionNote">L'adhésion n'est validée qu'après vérification par notre service et confirmation : elle n'est jamais validée automatiquement.</p>
+      <div class="form-actions split">
+        <button type="button" class="btn btn-primary btn-lg" id="modalStart" data-i18n="home.adhesionCta">Commencer ma demande</button>
+        <button type="button" class="btn btn-ghost" data-close-modal data-i18n="common.close">Fermer</button>
+      </div>
+    </div>
+  </div>
+
+</body>
+</html>

@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Administration · FISA</title>
+  <meta name="robots" content="noindex,nofollow">
+  <meta name="theme-color" content="#0B3F73">
+  <link rel="icon" type="image/svg+xml" href="assets/images/fisa-mark.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700;9..40,800&amp;display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css?v=7">
+  <link rel="stylesheet" href="css/admin.css?v=7">
+  <link rel="stylesheet" href="css/fisa.css?v=1">
+  <script src="js/config.js?v=1" defer></script>
+  <script src="js/i18n.js?v=20" defer></script>
+  <script src="js/supabase-db.js?v=2" defer></script>
+  <script src="js/fisa-pdf.js?v=1" defer></script>
+  <script src="js/admin.js?v=30" defer></script>
+</head>
+<body class="admin-body">
+
+  <!-- ==================== CONNEXION ==================== -->
+  <div class="login-view" id="loginView">
+    <div class="login-card">
+      <div class="login-top">
+        <label class="lang-select">
+          <span class="sr-only" data-i18n="lang.label">Langue</span>
+          <select data-lang-select data-i18n-aria-label="lang.label">
+            <option value="fr" lang="fr">Français</option>
+            <option value="it" lang="it">Italiano</option>
+            <option value="en" lang="en">English</option>
+            <option value="pt" lang="pt">Português</option>
+            <option value="es" lang="es">Español</option>
+          </select>
+        </label>
+      </div>
+      <div class="brand">
+        <img src="assets/images/fisa-logo.svg" alt="FISA" width="208" height="56">
+        <span><small data-i18n="adm.subtitle">Administration</small></span>
+      </div>
+      <h1 data-i18n="adm.login.title">Espace administrateur</h1>
+      <p data-i18n="adm.login.lead">Connectez-vous avec votre compte pour gérer les demandes d'adhésion.</p>
+      <form id="loginForm" novalidate>
+        <div class="field" data-field="email">
+          <label for="loginEmail" data-i18n="f.email">Adresse e-mail</label>
+          <input type="email" id="loginEmail" autocomplete="username" spellcheck="false" maxlength="160">
+          <div class="err" data-i18n="err.email">Adresse e-mail invalide.</div>
+        </div>
+        <div class="field" data-field="password">
+          <label for="loginPassword" data-i18n="adm.login.password">Mot de passe</label>
+          <input type="password" id="loginPassword" autocomplete="current-password" maxlength="200">
+          <div class="err" data-i18n="adm.login.errPassword">Le mot de passe est obligatoire.</div>
+        </div>
+        <div class="alert alert-err hidden" id="loginError" role="alert"></div>
+        <button type="submit" class="btn btn-primary btn-block" id="loginBtn" data-i18n="adm.login.btn">Se connecter</button>
+      </form>
+      <p class="small muted mt-16 center"><a href="index.html" data-i18n="adm.login.back">Retour au site public</a></p>
+    </div>
+  </div>
+
+  <!-- ==================== APPLICATION ==================== -->
+  <div class="admin-shell hidden" id="appView">
+    <aside class="admin-side" id="adminSide" aria-label="Navigation de l'administration">
+      <a class="admin-brand" href="admin.html">
+        <img src="assets/images/fisa-logo.svg" alt="FISA" width="208" height="56">
+        <span><small data-i18n="adm.subtitle">Administration</small></span>
+      </a>
+      <nav class="admin-nav" id="adminNav"></nav>
+      <div class="admin-side-foot">
+        <div class="as-user" id="meName">…</div>
+        <div class="as-role" id="meRole">…</div>
+        <button type="button" class="btn btn-side btn-sm" id="btnPassword" data-i18n="adm.btnPassword">Mot de passe</button>
+        <button type="button" class="btn btn-side btn-sm" id="btnLogout" data-i18n="adm.btnLogout">Se déconnecter</button>
+      </div>
+    </aside>
+    <div class="admin-scrim hidden" id="adminScrim"></div>
+
+    <div class="admin-main">
+      <header class="admin-topbar">
+        <button type="button" class="btn btn-ghost btn-sm admin-burger" id="adminBurger" aria-expanded="false" aria-controls="adminSide" data-i18n-aria-label="adm.menu">☰</button>
+        <h1 id="viewTitle">Tableau de bord</h1>
+        <div class="at-actions">
+          <label class="lang-select">
+            <span class="sr-only" data-i18n="lang.label">Langue</span>
+            <select data-lang-select data-i18n-aria-label="lang.label">
+              <option value="fr" lang="fr">Français</option>
+              <option value="en" lang="en">English</option>
+              <option value="it" lang="it">Italiano</option>
+              <option value="pt" lang="pt">Português</option>
+              <option value="es" lang="es">Español</option>
+            </select>
+          </label>
+          <button type="button" class="btn btn-ghost btn-sm" id="btnRefresh" data-i18n="adm.btnRefresh">Actualiser</button>
+        </div>
+      </header>
+      <main class="admin-content" id="adminContent"></main>
+    </div>
+  </div>
+
+  <!-- Tiroir détail -->
+  <div id="adminOverlay"></div>
+</body>
+</html>
