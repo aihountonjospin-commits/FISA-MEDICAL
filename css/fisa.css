@@ -1,0 +1,90 @@
+/* ==========================================================================
+   FISA — compléments de style + palette médicale (chargé après style.css).
+   Bleu profond #0B3F73, vert d'eau #0C7E70, fond gris perle #F5F7FA — DM Sans.
+   ========================================================================== */
+:root {
+  --brand: #0C7E70;
+  --brand-dark: #096257;
+  --brand-soft: #D6F0EA;
+  --berry: #0B3F73;
+  --berry-deep: #0B1A33;
+  --apricot: #C9D6EA;
+  --blush: #E7F4F1;
+  --lilac: #E3EDF9;
+  --navy: #0B3F73;
+  --blue: #1565A8;
+  --blue-700: #0F4C80;
+  --indigo: #2E6DA4;
+  --red: #0C7E70;
+}
+
+/* ---------- Sections de l'accueil ---------- */
+.fisa-section { padding: 42px 0 6px; }
+.fisa-section h2 { margin: 6px 0 10px; }
+.fisa-section .lead { max-width: 760px; }
+
+.svc-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; margin-top: 18px; }
+.svc-card { background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius-md); padding: 20px; box-shadow: var(--shadow-sm); }
+.svc-ico { width: 44px; height: 44px; border-radius: 12px; background: var(--brand-soft); display: inline-flex; align-items: center; justify-content: center; margin-bottom: 10px; }
+.svc-ico img { width: 24px; height: 24px; }
+.svc-card h3 { margin: 0 0 6px; font-size: 1.05rem; }
+.svc-card p { margin: 0; color: var(--muted); font-size: .95rem; }
+
+.coverage-banner { margin-top: 18px; display: flex; flex-direction: column; gap: 2px; background: linear-gradient(120deg, var(--berry), #0C7E70); color: #fff; border-radius: var(--radius-md); padding: 18px 20px; }
+.coverage-banner strong { font-size: 1.05rem; }
+.coverage-banner span { color: #DDF0EE; font-size: .95rem; }
+
+/* ---------- Partenaires (banques + établissements) ---------- */
+.partners-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 14px; margin-top: 16px; }
+.partner-card { display: flex; gap: 12px; align-items: flex-start; background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius-sm); padding: 14px 16px; box-shadow: var(--shadow-sm); }
+.partner-card.official { border-color: #BFE3DC; box-shadow: 0 8px 22px -14px rgba(12, 126, 112, .45); }
+.partner-logo { width: 46px; height: 46px; flex: 0 0 46px; border-radius: 12px; background: var(--sand); display: flex; align-items: center; justify-content: center; overflow: hidden; }
+.partner-logo img { max-width: 42px; max-height: 42px; object-fit: contain; }
+.partner-mono { font-weight: 800; font-size: .85rem; color: var(--berry); letter-spacing: .5px; }
+.partner-body { min-width: 0; }
+.partner-body h3 { margin: 0 0 2px; font-size: 1rem; }
+.partner-body p { margin: 0 0 2px; }
+.partner-body a { display: block; word-break: break-word; }
+.partner-badge { display: inline-block; margin-top: 6px; font-size: .72rem; font-weight: 700; letter-spacing: .4px; text-transform: uppercase; color: #0A6A5E; background: var(--brand-soft); border: 1px solid #BFE3DC; border-radius: 999px; padding: 3px 9px; }
+
+/* ---------- Étapes ---------- */
+.fisa-steps { grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); }
+
+.cta-band { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; margin: 26px 0 10px; }
+
+/* ---------- Pied de page ---------- */
+.site-foot { border-top: 1px solid var(--line); background: rgba(255, 255, 255, .75); padding: 18px 0; margin-top: 30px; }
+.foot-row { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; font-size: .9rem; color: var(--muted); }
+.foot-contact a { color: var(--berry); font-weight: 600; }
+
+/* ---------- Modale « Modalités d'adhésion » ---------- */
+.fisa-modal[hidden] { display: none; }
+.fisa-modal { position: fixed; inset: 0; z-index: 80; display: flex; align-items: center; justify-content: center; padding: 18px; }
+.fisa-modal-backdrop { position: absolute; inset: 0; background: rgba(6, 24, 48, .55); }
+.fisa-modal-card { position: relative; background: var(--paper); border-radius: var(--radius); max-width: 640px; width: 100%; max-height: 90vh; overflow: auto; padding: 28px 28px 22px; box-shadow: var(--shadow); }
+.fisa-modal-close { position: absolute; top: 10px; right: 14px; background: none; border: 0; font-size: 1.8rem; line-height: 1; cursor: pointer; color: var(--muted); }
+.fisa-price { display: flex; align-items: baseline; gap: 10px; margin: 6px 0 12px; }
+.fisa-price strong { font-size: 2rem; color: var(--berry); }
+.fisa-price span { color: var(--muted); }
+.fisa-adhesion-text { white-space: pre-line; color: var(--ink-2); }
+body.modal-open { overflow: hidden; }
+
+/* ---------- Carte de membre (aperçu dans le suivi) ---------- */
+.member-card-ui { border-radius: 18px; overflow: hidden; box-shadow: var(--shadow); background: linear-gradient(135deg, #0B3F73, #0C7E70); color: #fff; max-width: 520px; margin: 14px 0; }
+.mc-head { display: flex; justify-content: space-between; align-items: center; padding: 14px 18px; background: rgba(0, 0, 0, .16); }
+.mc-brand { font-weight: 800; font-size: 1.35rem; letter-spacing: 2px; }
+.mc-title { font-size: .72rem; letter-spacing: 1.2px; text-transform: uppercase; color: #CFE9E5; }
+.mc-body { display: flex; gap: 16px; padding: 18px; flex-wrap: wrap; }
+.mc-photo { width: 104px; height: 132px; flex: 0 0 104px; border-radius: 10px; background: rgba(255, 255, 255, .18); overflow: hidden; display: flex; align-items: center; justify-content: center; }
+.mc-photo img { width: 100%; height: 100%; object-fit: cover; }
+.mc-info { min-width: 180px; flex: 1; }
+.mc-info > strong { display: block; font-size: 1.15rem; margin-bottom: 6px; }
+.mc-info dl { margin: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 6px 14px; }
+.mc-info dt { font-size: .68rem; text-transform: uppercase; letter-spacing: .6px; color: #CFE9E5; }
+.mc-info dd { margin: 0; font-weight: 600; }
+
+/* ---------- Admin : petits ajustements FISA ---------- */
+.btn-danger { background: #B3261E; }
+.logo-cell img { max-width: 42px; max-height: 34px; object-fit: contain; vertical-align: middle; }
+.partner-form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; }
+.partner-check { display: flex; align-items: center; gap: 8px; font-size: .95rem; margin-top: 6px; }
