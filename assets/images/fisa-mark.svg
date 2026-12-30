@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="FISA">
+  <defs>
+    <linearGradient id="fisaBlueM" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0B4F9E"/>
+      <stop offset="1" stop-color="#0E8A7E"/>
+    </linearGradient>
+  </defs>
+  <rect x="4" y="4" width="56" height="56" rx="16" fill="url(#fisaBlueM)"/>
+  <rect x="27" y="15" width="10" height="34" rx="3.5" fill="#ffffff"/>
+  <rect x="15" y="27" width="34" height="10" rx="3.5" fill="#ffffff"/>
+</svg>

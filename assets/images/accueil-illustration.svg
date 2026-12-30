@@ -1,0 +1,78 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 640" role="img" aria-hidden="true">
+  <defs>
+    <linearGradient id="fi-sun" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#FAD3A2"/>
+      <stop offset="0.55" stop-color="#F8C9B4"/>
+      <stop offset="1" stop-color="#F4E0DC"/>
+    </linearGradient>
+    <linearGradient id="fi-hill" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#5E2D56"/>
+      <stop offset="1" stop-color="#3B1B3C"/>
+    </linearGradient>
+    <linearGradient id="fi-terra" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#E2643F"/>
+      <stop offset="1" stop-color="#BE421F"/>
+    </linearGradient>
+    <linearGradient id="fi-apricot" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#F9C48C"/>
+      <stop offset="1" stop-color="#EFA75C"/>
+    </linearGradient>
+    <linearGradient id="fi-plum" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#6E3766"/>
+      <stop offset="1" stop-color="#4C2248"/>
+    </linearGradient>
+    <linearGradient id="fi-heart" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#E26643"/>
+      <stop offset="1" stop-color="#CF4A2C"/>
+    </linearGradient>
+  </defs>
+
+  <!-- halo chaleureux -->
+  <circle cx="468" cy="252" r="232" fill="url(#fi-sun)" opacity="0.85"/>
+  <circle cx="176" cy="402" r="74" fill="#EEE7F7" opacity="0.9"/>
+
+  <!-- arc en pointillés -->
+  <path d="M118 316 C 150 170 330 70 520 96" fill="none" stroke="#CF4A2C" stroke-opacity="0.38" stroke-width="3.5" stroke-linecap="round" stroke-dasharray="1 15"/>
+
+  <!-- oiseaux -->
+  <path d="M560 152 q11 -13 22 0 q11 -13 22 0" fill="none" stroke="#5A2A52" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M606 188 q8 -9 16 0 q8 -9 16 0" fill="none" stroke="#5A2A52" stroke-opacity="0.65" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+
+  <!-- étincelles -->
+  <path d="M236 128 l8 21 21 8 -21 8 -8 21 -8 -21 -21 -8 21 -8z" fill="#F3A85B"/>
+  <path d="M508 108 l5 13 13 5 -13 5 -5 13 -5 -13 -13 -5 13 -5z" fill="#CF4A2C" opacity="0.8"/>
+  <circle cx="286" cy="86" r="7" fill="#CF4A2C" opacity="0.55"/>
+  <circle cx="558" cy="252" r="6" fill="#F3A85B"/>
+
+  <!-- colline -->
+  <ellipse cx="360" cy="668" rx="372" ry="196" fill="url(#fi-hill)"/>
+  <ellipse cx="360" cy="612" rx="232" ry="52" fill="#FFFFFF" opacity="0.05"/>
+
+  <!-- personne de gauche (prune) -->
+  <rect x="198" y="368" width="108" height="200" rx="54" fill="url(#fi-plum)"/>
+  <circle cx="252" cy="300" r="17" fill="#3B1B3C"/>
+  <circle cx="252" cy="336" r="37" fill="#E7B28C"/>
+
+  <!-- enfant au centre (abricot) -->
+  <rect x="316" y="424" width="72" height="150" rx="36" fill="url(#fi-apricot)"/>
+  <circle cx="352" cy="398" r="28" fill="#F1C6A2"/>
+  <path d="M326 390 q6 -26 26 -26 q20 0 26 26 q-26 -12 -52 0z" fill="#8A5433"/>
+
+  <!-- personne de droite (terracotta) -->
+  <rect x="402" y="352" width="108" height="216" rx="54" fill="url(#fi-terra)"/>
+  <circle cx="456" cy="286" r="16" fill="#3B1B3C"/>
+  <circle cx="456" cy="322" r="37" fill="#D9A07E"/>
+
+  <!-- bras autour de l'enfant -->
+  <path d="M300 414 Q 324 398 342 428" fill="none" stroke="#4C2248" stroke-width="26" stroke-linecap="round"/>
+  <path d="M402 402 Q 382 396 372 426" fill="none" stroke="#BE421F" stroke-width="24" stroke-linecap="round"/>
+
+  <!-- cœur -->
+  <path d="M352 232 C 320 206 298 184 298 160 C 298 141 313 128 330 128 C 340 128 348 134 352 143 C 356 134 364 128 374 128 C 391 128 406 141 406 160 C 406 184 384 206 352 232 Z" fill="url(#fi-heart)"/>
+  <path d="M318 158 q4 -16 22 -17" fill="none" stroke="#FFFFFF" stroke-opacity="0.55" stroke-width="5" stroke-linecap="round"/>
+
+  <!-- brin de feuillage -->
+  <path d="M96 536 q40 -18 82 -6" fill="none" stroke="#F3A85B" stroke-opacity="0.85" stroke-width="4" stroke-linecap="round"/>
+  <path d="M120 520 q-2 -16 10 -24 q4 16 -10 24z" fill="#F3A85B" opacity="0.85"/>
+  <path d="M146 516 q0 -16 12 -23 q3 16 -12 23z" fill="#F3A85B" opacity="0.7"/>
+</svg>
