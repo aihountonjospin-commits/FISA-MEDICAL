@@ -1,0 +1,391 @@
+/* FISA — interface publique : accueil, demande d'adhésion (formulaire + photo), confirmation, suivi + carte de membre.
+   Textes : H.t / data-i18n (locales) ; données : backend Supabase (js/supabase-db.js). */
+(function () {
+  'use strict';
+  var H = window.Hope;
+  function byId(id) { return document.getElementById(id); }
+  function each(sel, fn, root) { Array.prototype.slice.call((root || document).querySelectorAll(sel)).forEach(fn); }
+
+  var MAX_PHOTO = 5 * 1024 * 1024;
+  var PHOTO_EXT = ['jpg', 'jpeg', 'png', 'webp'];
+
+  var state = {
+    view: 'home',
+    face: 'form',
+    content: null,
+    partners: [],
+    photo: null,
+    sent: null,
+    lastDossier: null
+  };
+
+  /* ============================ ROUTEUR ============================ */
+  function viewFromHash() {
+    var h = String(location.hash || '').replace(/^#\/?/, '');
+    if (h.indexOf('demande') === 0 || h.indexOf('adhesion') === 0 || h.indexOf('profil') === 0) return 'demande';
+    if (h.indexOf('suivi') === 0) return 'suivi';
+    return 'home';
+  }
+  function setTitle() {
+    var key = state.view === 'suivi' ? 'meta.title.track' : state.view === 'demande' ? 'meta.title.demande' : 'meta.title.public';
+    document.title = H.t(key);
+  }
+  function showFace(face) {
+    state.face = face;
+    byId('formFace').hidden = face !== 'form';
+    byId('successFace').hidden = face !== 'success';
+    try { window.scrollTo(0, 0); } catch (e) { /* ignore */ }
+  }
+  function setView(name) {
+    if (['home', 'demande', 'suivi'].indexOf(name) === -1) name = 'home';
+    state.view = name;
+    each('.view', function (v) { v.hidden = v.getAttribute('data-view') !== name; });
+    document.body.setAttribute('data-view', name);
+    setTitle();
+    if (name === 'suivi') loadDossier();
+    try { window.scrollTo(0, 0); } catch (e) { /* ignore */ }
+  }
+  function onHash() { setView(viewFromHash()); }
+
+  /* ===================== CONTENU + PARTENAIRES ===================== */
+  function feeString() {
+    var c = state.content || {};
+    var fee = c.fee || { amount: '3700', currency: 'EUR' };
+    var n = Number(String(fee.amount || '3700').replace(',', '.'));
+    if (!isFinite(n)) n = 3700;
+    try {
+      return new Intl.NumberFormat(H.intlLocale(), { style: 'currency', currency: fee.currency || 'EUR', maximumFractionDigits: 0 }).format(n);
+    } catch (e) { return n + ' ' + (fee.currency || 'EUR'); }
+  }
+  function applyContent(c) {
+    state.content = c || {};
+    var ch = state.content.home || {};
+    if (ch.title) byId('homeTitle').textContent = ch.title;
+    if (ch.intro) byId('homeIntro').textContent = ch.intro;
+    byId('adhesionTitle').textContent = ch.adhesion_title || H.t('home.adhesionTitle');
+    var tpl = ch.adhesion_text || H.t('home.adhesionText');
+    byId('adhesionText').textContent = String(tpl).replace(/\{amount\}/g, feeString());
+    byId('feeAmount').textContent = feeString();
+    var logo = state.content.logo || 'assets/images/fisa-logo.svg';
+    var bl = byId('brandLogo'); if (bl) bl.src = logo;
+    var mail = (state.content.contact && state.content.contact.email) || '';
+    var fm = byId('footMail');
+    if (fm) { if (mail) { fm.textContent = mail; fm.href = 'mailto:' + mail; } }
+  }
+  function loadContent() {
+    return H.api('/api/public/content').then(applyContent, function () { /* textes statiques conservés */ });
+  }
+  function monogram(name) {
+    var words = String(name || '').trim().split(/\s+/).filter(function (w) { return w && w.toLowerCase() !== 'de' && w.toLowerCase() !== 'of'; });
+    if (!words.length) return 'FISA';
+    return words.slice(0, 2).map(function (w) { return w.charAt(0).toUpperCase(); }).join('');
+  }
+  function el(tag, cls, text) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text !== undefined && text !== null) e.textContent = text;
+    return e;
+  }
+  function partnerCard(p) {
+    var card = el('article', 'partner-card' + (p.official ? ' official' : ''));
+    var lg = el('div', 'partner-logo');
+    if (p.logo) { var im = document.createElement('img'); im.src = p.logo; im.alt = p.name || ''; im.loading = 'lazy'; lg.appendChild(im); }
+    else lg.appendChild(el('span', 'partner-mono', monogram(p.name)));
+    card.appendChild(lg);
+    var body = el('div', 'partner-body');
+    var h3 = el('h3', null, p.name || '');
+    body.appendChild(h3);
+    var loc = [p.city, p.country].filter(Boolean).join(' · ');
+    if (loc) body.appendChild(el('p', 'muted small', loc));
+    if (p.info) {
+      if (String(p.info).indexOf('@') !== -1 && String(p.info).indexOf(' ') === -1) {
+        var a = document.createElement('a'); a.href = 'mailto:' + p.info; a.textContent = p.info; a.className = 'small';
+        body.appendChild(a);
+      } else {
+        body.appendChild(el('p', 'small', p.info));
+      }
+    }
+    if (p.website) {
+      var w = document.createElement('a');
+      var href = /^https?:\/\//i.test(p.website) ? p.website : ('https://' + p.website);
+      w.href = href; w.target = '_blank'; w.rel = 'noopener'; w.textContent = String(p.website).replace(/^https?:\/\//i, ''); w.className = 'small';
+      body.appendChild(w);
+    }
+    if (p.official) body.appendChild(el('span', 'partner-badge', H.t('home.badgeOfficial')));
+    card.appendChild(body);
+    return card;
+  }
+  function renderPartners() {
+    var list = state.partners || [];
+    var med = list.filter(function (p) { return p.kind === 'medical'; });
+    var banks = list.filter(function (p) { return p.kind === 'bank'; });
+    var ml = byId('medList'), bkl = byId('bankList');
+    if (ml) { ml.textContent = ''; if (!med.length) ml.appendChild(el('p', 'muted', H.t('home.partnersEmpty'))); else med.forEach(function (p) { ml.appendChild(partnerCard(p)); }); }
+    if (bkl) { bkl.textContent = ''; if (!banks.length) bkl.appendChild(el('p', 'muted', H.t('home.partnersEmpty'))); else banks.forEach(function (p) { bkl.appendChild(partnerCard(p)); }); }
+  }
+  function loadPartners() {
+    return H.api('/api/public/partners').then(function (r) { state.partners = r || []; renderPartners(); }, function () { /* ignore */ });
+  }
+
+  /* ============================ MODALE ============================ */
+  function openModal() { var m = byId('adhesionModal'); if (m) { m.hidden = false; document.body.classList.add('modal-open'); } }
+  function closeModal() { var m = byId('adhesionModal'); if (m) { m.hidden = true; document.body.classList.remove('modal-open'); } }
+
+  /* ============================ FORMULAIRE ============================ */
+  var FIELDS = {
+    last_name: 'lastName', first_name: 'firstName', birth_date: 'birthDate', country: 'country',
+    phone: 'phone', email: 'email', travel_countries: 'travelCountries',
+    emergency_name: 'emergencyName', emergency_phone: 'emergencyPhone'
+  };
+  var PHONE_RE = /^[+0-9 ().\-]{6,25}$/;
+  var EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+
+  function collect() {
+    var out = {};
+    Object.keys(FIELDS).forEach(function (k) { out[k] = String(byId(FIELDS[k]).value || '').trim(); });
+    out.consent = byId('consent').checked ? '1' : '';
+    return out;
+  }
+  function extOf(name) { var p = String(name || '').toLowerCase().split('.'); return p.length > 1 ? p.pop() : ''; }
+  function validate(v) {
+    var e = {};
+    if (v.last_name.length < 2) e.last_name = H.t('err.last_name');
+    if (v.first_name.length < 2) e.first_name = H.t('err.first_name');
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(v.birth_date) || new Date(v.birth_date) > new Date() || v.birth_date < '1900-01-01') e.birth_date = H.t('err.birth_date');
+    if (v.country.length < 2) e.country = H.t('err.country');
+    if (!PHONE_RE.test(v.phone)) e.phone = H.t('err.phone');
+    if (!EMAIL_RE.test(v.email)) e.email = H.t('err.email');
+    if (v.emergency_name.length < 2) e.emergency_name = H.t('err.emergency_name');
+    if (!PHONE_RE.test(v.emergency_phone)) e.emergency_phone = H.t('err.emergency_phone');
+    if (!v.consent) e.consent = H.t('err.consent');
+    if (!state.photo) e.photo = H.t('err.photo_missing');
+    else {
+      var ext = extOf(state.photo.name);
+      if (PHOTO_EXT.indexOf(ext) === -1) e.photo = H.t('err.photo_type');
+      else if (state.photo.size > MAX_PHOTO) e.photo = H.t('err.photo_size');
+    }
+    return e;
+  }
+  function clearErrors() {
+    each('.field.invalid', function (w) { w.classList.remove('invalid'); });
+    each('.err', function (p) { p.textContent = ''; });
+  }
+  function showErrors(errs) {
+    clearErrors();
+    var first = null;
+    Object.keys(errs || {}).forEach(function (k) {
+      var wrap = document.querySelector('.field[data-field="' + k + '"]');
+      if (wrap) { wrap.classList.add('invalid'); if (!first) first = wrap; }
+      var p = byId('err_' + k); if (p) p.textContent = errs[k];
+    });
+    if (first) { try { first.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e) { /* ignore */ } }
+  }
+  function renderPhoto() {
+    var p = byId('photoName'); if (!p) return;
+    p.textContent = ''; p.classList.remove('has-file');
+    if (!state.photo) { p.textContent = H.t('form.photoNone'); return; }
+    p.classList.add('has-file');
+    p.appendChild(document.createTextNode(state.photo.name + ' · ' + H.fmtBytes(state.photo.size) + ' '));
+    var b = document.createElement('button');
+    b.type = 'button'; b.className = 'doc-remove'; b.textContent = H.t('form.photoRemove');
+    b.addEventListener('click', function () {
+      state.photo = null;
+      if (byId('photoInput')) { try { byId('photoInput').value = ''; } catch (e) { /* ignore */ } }
+      var w = document.querySelector('.field[data-field="photo"]'); if (w) w.classList.remove('invalid');
+      var ee = byId('err_photo'); if (ee) ee.textContent = '';
+      renderPhoto();
+    });
+    p.appendChild(b);
+  }
+  function onReview(ev) {
+    ev.preventDefault();
+    var v = collect();
+    var errs = validate(v);
+    var keys = Object.keys(errs);
+    if (keys.length) { showErrors(errs); return; }
+    clearErrors();
+    var btn = byId('btnSend');
+    if (btn.disabled) return;
+    btn.disabled = true;
+    var fd = new FormData();
+    Object.keys(FIELDS).forEach(function (k) { fd.append(k, v[k]); });
+    fd.append('consent', v.consent);
+    if (state.photo) fd.append('photo', state.photo, state.photo.name);
+    fetch('/api/applications', { method: 'POST', body: fd, headers: { 'X-Hope-Lang': H.locale } })
+      .then(function (res) {
+        return res.text().then(function (txt) { var d = null; try { d = txt ? JSON.parse(txt) : null; } catch (e) { d = null; } return { ok: res.ok, data: d || {} }; });
+      })
+      .then(function (r) {
+        btn.disabled = false;
+        if (!r.ok) {
+          if (r.data && r.data.errors) { showErrors(r.data.errors); H.toast(r.data.error || H.t('err.form'), 'err'); return; }
+          H.toast((r.data && r.data.error) || H.t('api.server'), 'err');
+          return;
+        }
+        state.sent = { reference: r.data.reference, code: r.data.access_code };
+        byId('outRef').textContent = r.data.reference;
+        byId('outCode').textContent = r.data.access_code;
+        state.lastDossier = null;
+        // formulaire réinitialisé
+        each('#appForm input[type=text], #appForm input[type=email], #appForm input[type=tel], #appForm input[type=date]', function (i) { i.value = ''; });
+        byId('consent').checked = false;
+        state.photo = null; renderPhoto();
+        showFace('success');
+        H.toast(H.t('success.toast'), 'ok');
+      }, function () { btn.disabled = false; H.toast(H.t('api.server'), 'err'); });
+  }
+  function onCopy() {
+    if (!state.sent) return;
+    var txt = H.t('success.copyText', { ref: state.sent.reference, code: state.sent.code });
+    H.copyText(txt).then(function (ok) { H.toast(ok ? H.t('common.copied') : H.t('api.server'), ok ? 'ok' : 'err'); });
+  }
+
+  /* ============================= SUIVI ============================= */
+  function showAccessCard(err) {
+    state.lastDossier = null;
+    byId('accessCard').hidden = false;
+    byId('dossierView').hidden = true;
+    var e = byId('accessError');
+    if (err) { e.textContent = err; e.hidden = false; } else { e.textContent = ''; e.hidden = true; }
+  }
+  function dateShort(iso) {
+    if (!iso) return '—';
+    var d = new Date(String(iso).slice(0, 10));
+    if (isNaN(d.getTime())) return String(iso).slice(0, 10);
+    try { return new Intl.DateTimeFormat(H.intlLocale(), { day: '2-digit', month: '2-digit', year: 'numeric' }).format(d); }
+    catch (e) { return String(iso).slice(0, 10); }
+  }
+  var photoUrl = null;
+  function loadMemberPhoto() {
+    var img = byId('memberPhoto'); if (!img) return;
+    if (photoUrl) { try { URL.revokeObjectURL(photoUrl); } catch (e) { /* ignore */ } photoUrl = null; }
+    img.removeAttribute('src');
+    fetch('/api/tracking/photo', { headers: { 'X-Hope-Lang': H.locale } }).then(function (r) {
+      if (!r.ok) throw new Error('no photo');
+      return r.blob();
+    }).then(function (blob) {
+      photoUrl = URL.createObjectURL(blob);
+      img.src = photoUrl;
+    }).catch(function () { img.removeAttribute('src'); });
+  }
+  function renderMember(d) {
+    var box = byId('memberBox');
+    if (!d.member) { box.hidden = true; return; }
+    box.hidden = false;
+    byId('mcName').textContent = ((d.first_name || '') + ' ' + (d.last_name || '')).trim();
+    byId('mcNo').textContent = d.member.member_no || '';
+    byId('mcValid').textContent = dateShort(d.member.valid_from) + ' → ' + dateShort(d.member.valid_until);
+    byId('mcIssued').textContent = dateShort(d.member.issued_at);
+    byId('mcCode').textContent = d.member.code || '';
+    loadMemberPhoto();
+  }
+  function renderDossier(d) {
+    state.lastDossier = d;
+    byId('accessCard').hidden = true;
+    byId('dossierView').hidden = false;
+    byId('accessError').hidden = true;
+    byId('dossierName').textContent = ((d.first_name || '') + ' ' + (d.last_name || '')).trim();
+    byId('tmRef').textContent = d.reference;
+    byId('tmSubmitted').textContent = H.fmtDate(d.submitted_at);
+    byId('tmUpdated').textContent = H.fmtDate(d.status_updated_at || d.submitted_at);
+    var pill = byId('statusPill');
+    pill.textContent = H.statusLabel(d.status);
+    pill.className = 'status-pill st-' + d.status;
+    byId('statusTitle').textContent = H.statusLabel(d.status);
+    byId('statusDesc').textContent = H.t('statusDesc.' + d.status);
+    renderMember(d);
+    var tl = byId('timeline');
+    tl.textContent = '';
+    (d.timeline || []).forEach(function (it) {
+      var li = document.createElement('li');
+      if (!it.by_team) li.className = 'tl-public';
+      var time = document.createElement('time');
+      time.dateTime = it.date; time.textContent = H.fmtDateTime(it.date);
+      var st = document.createElement('span'); st.className = 'tl-status'; st.textContent = H.statusLabel(it.status);
+      li.appendChild(time); li.appendChild(st);
+      if (it.message) { var m = document.createElement('span'); m.className = 'tl-msg'; m.textContent = it.message; li.appendChild(m); }
+      var o = document.createElement('span'); o.className = 'tl-origin';
+      o.textContent = it.by_team ? H.t('track.byTeam') : H.t('track.bySelf');
+      li.appendChild(o);
+      tl.appendChild(li);
+    });
+    try { window.scrollTo(0, 0); } catch (e) { /* ignore */ }
+  }
+  function loadDossier() {
+    return H.api('/api/tracking/dossier').then(function (r) {
+      if (r.dossier) renderDossier(r.dossier); else showAccessCard();
+    }, function () { showAccessCard(); });
+  }
+  function onAccess(ev) {
+    ev.preventDefault();
+    var btn = byId('accessBtn');
+    if (btn.disabled) return;
+    btn.disabled = true;
+    H.api('/api/tracking/access', {
+      method: 'POST',
+      body: { reference: String(byId('refInput').value || '').trim(), code: String(byId('codeInput').value || '').trim() }
+    }).then(function (r) {
+      btn.disabled = false;
+      renderDossier(r.dossier);
+    }, function (e) {
+      btn.disabled = false;
+      var err = byId('accessError');
+      err.textContent = (e && e.message) || H.t('api.trackDenied');
+      err.hidden = false;
+    });
+  }
+  function onLogout() {
+    H.api('/api/tracking/logout', { method: 'POST' }).catch(function () { /* ignore */ }).then(function () {
+      byId('codeInput').value = '';
+      showAccessCard();
+    });
+  }
+
+  /* ===================== CHANGEMENT DE LANGUE ===================== */
+  document.addEventListener('hope:langchange', function () {
+    loadContent();
+    loadPartners();
+    setTitle();
+    if (!state.photo) renderPhoto();
+    var ae = byId('accessError'); if (ae && !ae.hidden) ae.hidden = true;
+    if (state.view === 'suivi') loadDossier();
+  });
+
+  /* ============================ INITIALISATION ============================ */
+  function init() {
+    renderPhoto();
+    byId('appForm').addEventListener('submit', onReview);
+    byId('btnCopy').addEventListener('click', onCopy);
+    byId('accessForm').addEventListener('submit', onAccess);
+    byId('logoutBtn').addEventListener('click', onLogout);
+    byId('ctaJoin').addEventListener('click', openModal);
+    byId('modalStart').addEventListener('click', function () { closeModal(); location.hash = '#/demande'; });
+    each('[data-open-modal]', function (b) { b.addEventListener('click', openModal); });
+    each('[data-close-modal]', function (b) { b.addEventListener('click', closeModal); });
+    document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') closeModal(); });
+
+    var pi = byId('photoInput');
+    if (pi) pi.addEventListener('change', function () {
+      state.photo = (pi.files && pi.files[0]) ? pi.files[0] : null;
+      var w = document.querySelector('.field[data-field="photo"]'); if (w) w.classList.remove('invalid');
+      var ee = byId('err_photo'); if (ee) ee.textContent = '';
+      renderPhoto();
+    });
+    byId('appForm').addEventListener('input', function (e) {
+      var t = e.target; if (!t || !t.name) return;
+      var w = document.querySelector('.field[data-field="' + t.name + '"]'); if (w) w.classList.remove('invalid');
+      var p = byId('err_' + t.name); if (p) p.textContent = '';
+    });
+    byId('consent').addEventListener('change', function () {
+      var w = document.querySelector('.field[data-field="consent"]'); if (w) w.classList.remove('invalid');
+      var p = byId('err_consent'); if (p) p.textContent = '';
+    });
+
+    window.addEventListener('hashchange', onHash);
+    onHash();
+    loadContent();
+    loadPartners();
+  }
+
+  H.init().then(init).catch(function () { /* le HTML statique reste lisible */ });
+})();
