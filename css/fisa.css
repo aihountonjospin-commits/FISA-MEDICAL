@@ -106,3 +106,40 @@ body.modal-open { overflow: hidden; }
 .list-toggle { margin: 16px 0 4px; }
 .partner-logo { background: #fff; border: 1px solid var(--line); padding: 4px; }
 .partner-logo img { max-width: 100%; max-height: 100%; object-fit: contain; }
+
+/* Listes partenaires : 2 premières cartes visibles, le reste derrière « Voir + » */
+.partners-grid.is-collapsed > .partner-card:nth-child(n+3) { display: none; }
+.list-toggle { text-align: left; }
+
+/* ---------- Adaptation mobile (téléphones et petites tablettes) ---------- */
+@media (max-width: 700px) {
+  .site-head .head-row { gap: 10px; }
+  .brand-logo { height: 38px; }
+  .hero { gap: 20px; }
+  .hero-actions { flex-direction: column; align-items: stretch; }
+  .hero-actions .btn { width: 100%; justify-content: center; text-align: center; }
+  .cta-band .btn { width: 100%; }
+  .fisa-section { padding: 30px 0 4px; }
+  .svc-item { gap: 13px; align-items: flex-start; padding: 13px 0; }
+  .svc-thumb { width: 78px; height: 78px; flex-basis: 78px; border-radius: 16px; }
+  .svc-txt h3 { font-size: 1.02rem; }
+  .coverage-banner { padding: 15px 16px; }
+  .partner-card { padding: 12px; }
+  .partners-grid { grid-template-columns: 1fr; }
+  .fisa-modal { padding: 10px; }
+  .fisa-modal-card { padding: 22px 16px 16px; border-radius: 16px; }
+  .fisa-price { flex-wrap: wrap; }
+  .fisa-price strong { font-size: 1.55rem; }
+  .fisa-modal .form-actions.split { flex-direction: column; }
+  .fisa-modal .form-actions .btn { width: 100%; }
+  .mc-body { padding: 14px; gap: 12px; }
+  .mc-info dl { grid-template-columns: 1fr; }
+  .steps-grid, .fisa-steps { grid-template-columns: 1fr; }
+  .site-foot .foot-row { flex-direction: column; gap: 4px; }
+  .form-actions.split, .dossier-actions { flex-direction: column; align-items: stretch; }
+  .dossier-actions .btn, .form-actions.split .btn { width: 100%; }
+}
+@media (max-width: 420px) {
+  .svc-thumb { width: 64px; height: 64px; flex-basis: 64px; border-radius: 14px; }
+  .brand-logo { height: 32px; }
+}
