@@ -141,6 +141,8 @@
   "member.code": "Referência de verificação",
   "member.dlPdf": "Baixe meu mapa (PDF)",
   "member.printNote": "Apresente este cartão com comprovante de identidade.",
+  "card.holder": "Titular",
+  "card.active": "Membro ativo",
   "card.title": "CARTÃO DE MEMBRO",
   "card.footer": "FISA · Assistência médica internacional",
   "card.note": "Cartão emitido após validação da adesão — válido por dois anos a partir de janeiro de 2027.",

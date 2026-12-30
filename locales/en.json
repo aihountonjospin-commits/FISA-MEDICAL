@@ -141,6 +141,8 @@
   "member.code": "Verification reference",
   "member.dlPdf": "Download my map (PDF)",
   "member.printNote": "Present this card with proof of identity.",
+  "card.holder": "Holder",
+  "card.active": "Active member",
   "card.title": "MEMBERSHIP CARD",
   "card.footer": "FISA · International medical assistance",
   "card.note": "Card issued after validation of membership — valid for two years from January 2027.",

@@ -142,6 +142,8 @@
   "member.code": "Referință de verificare",
   "member.dlPdf": "Descărcați harta mea (PDF)",
   "member.printNote": "Prezentați acest card cu dovada identității.",
+  "card.holder": "Titular",
+  "card.active": "Membru activ",
   "card.title": "CARD DE MEMBRU",
   "card.footer": "FISA · Asistență medicală internațională",
   "card.note": "Card eliberat după validarea calității de membru — valabil doi ani din ianuarie 2027.",
