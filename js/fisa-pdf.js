@@ -1,8 +1,8 @@
 /* FISA — générateur PDF autonome (aucune bibliothèque externe) :
    - FisaPdf.recap(app, docs)  : récapitulatif de demande d'adhésion (A4, Helvetica, WinAnsi)
-   - FisaPdf.card(member, blob): carte de membre — page 1 aperçu A4 (logo FISA vectoriel, dégradé,
-     photo recadrée, code-barres Code 39, QR de vérification) + page 2 recto/verso au format réel
-     carte bancaire (85,6 × 54 mm) avec traits de coupe.
+   - FisaPdf.card(member, blob, signatureBlob): carte de membre — page 1 aperçu A4 (logo FISA
+     vectoriel, dégradé, photo recadrée, code-barres Code 39, QR de vérification, signature) +
+     page 2 recto/verso au format réel carte bancaire (85,6 × 54 mm) avec traits de coupe.
    Les libellés viennent du dictionnaire courant (H.t). */
 (function () {
   'use strict';
@@ -540,10 +540,63 @@
     });
   }
 
+  /* ------------------------------ signature manuscrite ------------------------------ */
+  /* convertit la signature (PNG/JPG, fond clair ou transparent) en JPEG noir sur blanc recadré sur l'encre */
+  function signatureToJpeg(blob) {
+    return new Promise(function (resolve) {
+      if (!blob || !document.createElement) { resolve(null); return; }
+      var url = URL.createObjectURL(blob);
+      var img = new Image();
+      img.onload = function () {
+        try {
+          var sw = img.naturalWidth || 300, sh = img.naturalHeight || 100;
+          var w0 = Math.min(sw, 900), k0 = w0 / sw, h0 = Math.max(1, Math.round(sh * k0));
+          var cv = document.createElement('canvas'); cv.width = w0; cv.height = h0;
+          var ctx = cv.getContext('2d');
+          ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, w0, h0);
+          ctx.drawImage(img, 0, 0, w0, h0);
+          var im = ctx.getImageData(0, 0, w0, h0), px = im.data;
+          var minX = w0, minY = h0, maxX = -1, maxY = -1;
+          for (var y = 0; y < h0; y++) {
+            for (var x = 0; x < w0; x++) {
+              var i = (y * w0 + x) * 4;
+              var lum = 0.299 * px[i] + 0.587 * px[i + 1] + 0.114 * px[i + 2];
+              var dark = lum < 150;
+              var v = dark ? 0 : 255;
+              px[i] = px[i + 1] = px[i + 2] = v; px[i + 3] = 255;
+              if (dark) { if (x < minX) minX = x; if (x > maxX) maxX = x; if (y < minY) minY = y; if (y > maxY) maxY = y; }
+            }
+          }
+          if (maxX < minX) { resolve(null); return; }
+          var pad = Math.max(4, Math.round(h0 * 0.06));
+          minX = Math.max(0, minX - pad); minY = Math.max(0, minY - pad);
+          maxX = Math.min(w0 - 1, maxX + pad); maxY = Math.min(h0 - 1, maxY + pad);
+          var cw = maxX - minX + 1, ch = maxY - minY + 1;
+          ctx.putImageData(im, 0, 0);
+          var out = document.createElement('canvas'), k = Math.min(1, 640 / cw);
+          out.width = Math.max(1, Math.round(cw * k)); out.height = Math.max(1, Math.round(ch * k));
+          var o2 = out.getContext('2d');
+          o2.fillStyle = '#fff'; o2.fillRect(0, 0, out.width, out.height);
+          o2.drawImage(cv, minX, minY, cw, ch, 0, 0, out.width, out.height);
+          var data = out.toDataURL('image/jpeg', 0.92).split(',')[1];
+          URL.revokeObjectURL(url);
+          resolve({ bytes: b64Bytes(data), w: out.width, h: out.height });
+        } catch (e) { resolve(null); }
+      };
+      img.onerror = function () { try { URL.revokeObjectURL(url); } catch (e) { } resolve(null); };
+      img.src = url;
+    });
+  }
+  function drawImageFit(d, key, x, top, w, h, img) {
+    if (!img || !img.w || !img.h) return;
+    var k = Math.min(w / img.w, h / img.h), dw = img.w * k, dh = img.h * k;
+    d.image(key, x + (w - dw) / 2, top + (h - dh) / 2, dw, dh);
+  }
+
   /* ======================= carte au format réel (recto / verso) ======================= */
   var CARD_W = 242.65, CARD_H = 153.07; /* 85,6 × 54 mm */
   var GRAD_TOP = [0.043, 0.298, 0.612], GRAD_BOT = [0.086, 0.392, 0.722];
-  function drawRealRecto(d, x, top, m, img, fullName, validRange, T) {
+  function drawRealRecto(d, x, top, m, img, fullName, validRange, T, sig) {
     var COL = d.COL, W = CARD_W, H = CARD_H, R = 8, bandH = 34;
     d.rrect(x, top, W, H, R, COL.white);
     d.rrectGrad(x, top, W, bandH, R, GRAD_TOP, GRAD_BOT);
@@ -597,7 +650,15 @@
     f(T('member.issued'), dateShort(m.issued_at), c1, r2l, r2v, 5.4);
     f(T('member.valid'), validRange, c2, r2l, r2v, 5.4);
     /* mention légale */
-    wrap(T('card.legal'), 3.1, false, maxW).forEach(function (ln, i) { d.text(ln, rx, r2v + 7 + i * 3.9, 3.1, { color: COL.muted }); });
+    var legalLines = wrap(T('card.legal'), 3.1, false, maxW);
+    legalLines.forEach(function (ln, i) { d.text(ln, rx, r2v + 7 + i * 3.9, 3.1, { color: COL.muted }); });
+    /* signature du titulaire */
+    var sigLabelY = r2v + 7 + legalLines.length * 3.9 + 3;
+    var sigLineY = top + 135, sigW = 92;
+    d.text(T('card.sign').toUpperCase(), rx, sigLabelY, 3.2, { bold: true, color: COL.teal, spacing: 0.3 });
+    if (sig) drawImageFit(d, 'Im2', rx, sigLabelY + 1.2, sigW, Math.max(10, sigLineY - 3 - (sigLabelY + 1.2)), sig);
+    else d.text(fullName, rx + 3, sigLineY - 3.4, 5, { font: 'F3', color: COL.muted });
+    d.line(rx, sigLineY, rx + sigW, sigLineY, COL.muted, 0.5);
 
     /* bandeau inférieur */
     d.rrect(x, top + H - 13, W, 13, R, COL.navy);
@@ -668,7 +729,7 @@
     });
   }
 
-  function card(member, photoBlob) {
+  function card(member, photoBlob, signatureBlob) {
     member = member || {};
     function T(k, vars) { var s = H.t(k, vars); return s === k ? (H.fallback && H.fallback[k]) || k : s; }
     /* accepte les deux conventions de champs (espace membre ou fiche admin) */
@@ -690,8 +751,11 @@
     var metaBits = [];
     if (m.birth_date) metaBits.push(T('card.birth') + ' ' + dateShort(m.birth_date));
     if (m.country) metaBits.push(T('card.country') + ' ' + m.country);
-    return photoToJpeg(photoBlob, 100 / 132).then(function (img) {
+    return Promise.all([photoToJpeg(photoBlob, 100 / 132), signatureToJpeg(signatureBlob)]).then(function (parts) {
+      var img = parts[0], sig = parts[1];
       var d = createDoc(), COL = d.COL;
+      if (img) d.addJpeg('Im1', img.bytes, img.w, img.h);
+      if (sig) d.addJpeg('Im2', sig.bytes, sig.w, sig.h);
 
       /* ============================ page 1 : aperçu A4 ============================ */
       d.newPage();
@@ -720,7 +784,7 @@
       /* photo recadrée (proportion conservée) + code-barres */
       var px = cx + 20, pt = ct + 102, pw = 100, ph = 132;
       d.rect(px + 2.5, pt + 3, pw, ph, '0.880 0.910 0.940');
-      if (img) { d.addJpeg('Im1', img.bytes, img.w, img.h); d.image('Im1', px, pt, pw, ph); }
+      if (img) { d.image('Im1', px, pt, pw, ph); }
       else {
         d.rrect(px, pt, pw, ph, 6, '0.870 0.900 0.930');
         var ini = ((m.first_name || ' ').charAt(0) + (m.last_name || ' ').charAt(0)).toUpperCase().trim() || 'FISA';
@@ -759,7 +823,17 @@
       var qs = 42, qx = right - qs, qt = ct + ch - 30 - qs - 6;
       d.text(T('card.scan'), right, qt - 5, 6.2, { color: COL.muted, align: 'right' });
       drawQr(d, verifyUrl, qx, qt, qs, COL.ink);
-      wrap(T('card.legal'), 7.2, false, maxW - qs - 14).forEach(function (ln, i) { d.text(ln, rx, r2v + 20 + i * 10, 7.2, { color: COL.muted }); });
+      var a4Legal = wrap(T('card.legal'), 7.2, false, maxW - qs - 14);
+      a4Legal.forEach(function (ln, i) { d.text(ln, rx, r2v + 20 + i * 10, 7.2, { color: COL.muted }); });
+      /* signature du titulaire */
+      var sgLabelY = r2v + 20 + a4Legal.length * 10 + 5;
+      var sgLineY = Math.min(ct + ch - 34, sgLabelY + 38);
+      var sgW = 172;
+      d.text(T('card.sign').toUpperCase(), rx, sgLabelY, 7.2, { bold: true, color: COL.teal, spacing: 0.6 });
+      var sgTop = sgLabelY + 4, sgH = Math.max(12, sgLineY - 5 - sgTop);
+      if (sig) drawImageFit(d, 'Im2', rx, sgTop, sgW, sgH, sig);
+      else d.text(fullName, rx + 6, sgLineY - 7, 12, { font: 'F3', color: COL.muted });
+      d.line(rx, sgLineY, rx + sgW, sgLineY, COL.muted, 0.6);
 
       /* bandeau inférieur */
       d.rrect(cx, ct + ch - 28, cw, 28, R, COL.navy);
@@ -778,7 +852,7 @@
       d.text('FISA · ' + (m.member_no || '—') + ' · ' + fullName, PW / 2, 70, 7.6, { color: COL.muted, align: 'center' });
       d.text(T('card.recto'), X, rTop - 8, 7.4, { bold: true, color: COL.muted, spacing: 0.8 });
       d.text(T('card.verso'), X, vTop - 8, 7.4, { bold: true, color: COL.muted, spacing: 0.8 });
-      drawRealRecto(d, X, rTop, m, img, fullName, validRange, T);
+      drawRealRecto(d, X, rTop, m, img, fullName, validRange, T, sig);
       drawRealVerso(d, X, vTop, m, fullName, validRange, T, verifyUrl);
       cropMarks(d, X, rTop, CARD_W, CARD_H, 8, COL.muted);
       cropMarks(d, X, vTop, CARD_W, CARD_H, 8, COL.muted);

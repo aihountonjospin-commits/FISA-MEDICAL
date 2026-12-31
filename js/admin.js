@@ -232,6 +232,10 @@
     var notesHtml = (d.notes || []).length ? d.notes.map(function (n) {
       return '<div class="note-item"><div class="ni-meta"><span>' + esc(n.author_name) + '</span><span>·</span><span>' + esc(H.fmtDateTime(n.created_at)) + '</span></div><p>' + esc(n.body) + '</p></div>';
     }).join('') : '<p class="muted small">' + esc(H.t('adm.d.notesEmpty')) + '</p>';
+    var hasSign = (d.documents || []).some(function (x) { return x.kind === 'signature'; });
+    var signHtml = hasSign ? '<div class="doc-row mt-12"><span class="dr-ico"><img src="assets/icons/file.svg" alt=""></span>' +
+      '<div class="dr-body"><b>' + esc(H.t('card.sign')) + '</b></div>' +
+      '<a class="btn btn-soft btn-sm" href="/api/admin/applications/' + a.id + '/signature" target="_blank" rel="noopener">' + esc(H.t('adm.d.photoOpen')) + '</a></div>' : '';
     var memberHtml = '';
     if (a.member_no) {
       memberHtml = '<h3 class="ds-title">' + esc(H.t('adm.d.title.member')) + '</h3><div class="d-card"><dl class="dl">' + dl([
@@ -262,6 +266,7 @@
       '<div class="doc-row"><span class="dr-ico"><img src="assets/icons/file.svg" alt=""></span>' +
       '<div class="dr-body"><b>' + esc(H.t('f.photo')) + '</b><span>' + esc(H.t('adm.d.consent')) + ' : ' + esc(a.consent ? H.t('adm.d.consentYes') : H.t('adm.d.consentNo')) + '</span></div>' +
       '<a class="btn btn-soft btn-sm" href="/api/admin/applications/' + a.id + '/photo" target="_blank" rel="noopener">' + esc(H.t('adm.d.photoOpen')) + '</a></div>' +
+      signHtml +
       memberHtml +
       '<h3 class="ds-title">' + esc(H.t('adm.d.title.status')) + '</h3>' +
       '<div class="status-form"><div class="sf-row"><div><label for="sfStatus">' + esc(H.t('adm.d.statusLabel')) + '</label><select id="sfStatus">' + statusOptions(a.status, null) + '</select></div>' +

@@ -35,6 +35,7 @@
     content: null,
     partners: [],
     photo: null,
+    sigDrawn: false,
     sent: null,
     lastDossier: null,
     toggles: { med: false, banks: false }
@@ -212,6 +213,7 @@
       if (PHOTO_EXT.indexOf(ext) === -1) e.photo = H.t('err.photo_type');
       else if (state.photo.size > MAX_PHOTO) e.photo = H.t('err.photo_size');
     }
+    if (!state.sigDrawn) e.signature = H.t('err.signature');
     return e;
   }
   function clearErrors() {
@@ -245,6 +247,80 @@
     });
     p.appendChild(b);
   }
+  /* ============================ SIGNATURE (tactile / souris) ============================ */
+  var sigStroke = { down: false, last: null };
+  function initSignaturePad() {
+    var c = byId('sigPad'); if (!c) return;
+    var ctx = c.getContext('2d');
+    ctx.lineWidth = 3.4; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.strokeStyle = '#0B1A33';
+    function pos(ev) {
+      var r = c.getBoundingClientRect();
+      return { x: (ev.clientX - r.left) * (c.width / r.width), y: (ev.clientY - r.top) * (c.height / r.height) };
+    }
+    function start(ev) {
+      if (ev.pointerType === 'mouse' && ev.button !== 0) return;
+      ev.preventDefault();
+      sigStroke.down = true; sigStroke.last = pos(ev);
+      try { c.setPointerCapture(ev.pointerId); } catch (e) { /* ignore */ }
+    }
+    function move(ev) {
+      if (!sigStroke.down) return;
+      ev.preventDefault();
+      var p = pos(ev), l = sigStroke.last;
+      ctx.beginPath(); ctx.moveTo(l.x, l.y); ctx.lineTo(p.x, p.y); ctx.stroke();
+      sigStroke.last = p;
+      if (!state.sigDrawn) {
+        state.sigDrawn = true; c.classList.add('is-drawn');
+        var w = document.querySelector('.field[data-field="signature"]'); if (w) w.classList.remove('invalid');
+        var ee = byId('err_signature'); if (ee) ee.textContent = '';
+      }
+    }
+    function end(ev) {
+      sigStroke.down = false;
+      try { c.releasePointerCapture(ev.pointerId); } catch (e) { /* ignore */ }
+    }
+    c.addEventListener('pointerdown', start);
+    c.addEventListener('pointermove', move);
+    c.addEventListener('pointerup', end);
+    c.addEventListener('pointercancel', end);
+    var clr = byId('sigClear');
+    if (clr) clr.addEventListener('click', function () {
+      ctx.clearRect(0, 0, c.width, c.height);
+      state.sigDrawn = false; c.classList.remove('is-drawn');
+    });
+  }
+  function resetSignature() {
+    var c = byId('sigPad'); if (!c) return;
+    try { c.getContext('2d').clearRect(0, 0, c.width, c.height); } catch (e) { /* ignore */ }
+    c.classList.remove('is-drawn'); state.sigDrawn = false;
+  }
+  function signatureFile() {
+    var c = byId('sigPad');
+    return new Promise(function (resolve) {
+      if (!c || !state.sigDrawn) { resolve(null); return; }
+      try {
+        var w = c.width, h = c.height, px = c.getContext('2d').getImageData(0, 0, w, h).data;
+        var minX = w, minY = h, maxX = -1, maxY = -1;
+        for (var y = 0; y < h; y++) for (var x = 0; x < w; x++) {
+          if (px[(y * w + x) * 4 + 3] > 40) { if (x < minX) minX = x; if (x > maxX) maxX = x; if (y < minY) minY = y; if (y > maxY) maxY = y; }
+        }
+        if (maxX < minX) { resolve(null); return; }
+        var pad = 12;
+        minX = Math.max(0, minX - pad); minY = Math.max(0, minY - pad);
+        maxX = Math.min(w - 1, maxX + pad); maxY = Math.min(h - 1, maxY + pad);
+        var cw = maxX - minX + 1, ch = maxY - minY + 1;
+        var out = document.createElement('canvas'); out.width = cw; out.height = ch;
+        var o2 = out.getContext('2d');
+        o2.fillStyle = '#ffffff'; o2.fillRect(0, 0, cw, ch);
+        o2.drawImage(c, minX, minY, cw, ch, 0, 0, cw, ch);
+        out.toBlob(function (b) {
+          if (!b) { resolve(null); return; }
+          try { resolve(new File([b], 'signature.png', { type: 'image/png' })); }
+          catch (e) { resolve(b); }
+        }, 'image/png');
+      } catch (e) { resolve(null); }
+    });
+  }
   function onReview(ev) {
     ev.preventDefault();
     var v = collect();
@@ -255,32 +331,34 @@
     var btn = byId('btnSend');
     if (btn.disabled) return;
     btn.disabled = true;
-    var fd = new FormData();
-    Object.keys(FIELDS).forEach(function (k) { fd.append(k, v[k]); });
-    fd.append('consent', v.consent);
-    if (state.photo) fd.append('photo', state.photo, state.photo.name);
-    fetch('/api/applications', { method: 'POST', body: fd, headers: { 'X-Hope-Lang': H.locale } })
-      .then(function (res) {
-        return res.text().then(function (txt) { var d = null; try { d = txt ? JSON.parse(txt) : null; } catch (e) { d = null; } return { ok: res.ok, data: d || {} }; });
-      })
-      .then(function (r) {
-        btn.disabled = false;
-        if (!r.ok) {
-          if (r.data && r.data.errors) { showErrors(r.data.errors); H.toast(r.data.error || H.t('err.form'), 'err'); return; }
-          H.toast((r.data && r.data.error) || H.t('api.server'), 'err');
-          return;
-        }
-        state.sent = { reference: r.data.reference, code: r.data.access_code };
-        byId('outRef').textContent = r.data.reference;
-        byId('outCode').textContent = r.data.access_code;
-        state.lastDossier = null;
-        // formulaire réinitialisé
-        each('#appForm input[type=text], #appForm input[type=email], #appForm input[type=tel], #appForm input[type=date]', function (i) { i.value = ''; });
-        byId('consent').checked = false;
-        state.photo = null; renderPhoto();
-        showFace('success');
-        H.toast(H.t('success.toast'), 'ok');
-      }, function () { btn.disabled = false; H.toast(H.t('api.server'), 'err'); });
+    signatureFile().then(function (sigFile) {
+      var fd = new FormData();
+      Object.keys(FIELDS).forEach(function (k) { fd.append(k, v[k]); });
+      fd.append('consent', v.consent);
+      if (state.photo) fd.append('photo', state.photo, state.photo.name);
+      if (sigFile) fd.append('signature', sigFile, 'signature.png');
+      return fetch('/api/applications', { method: 'POST', body: fd, headers: { 'X-Hope-Lang': H.locale } });
+    }).then(function (res) {
+      return res.text().then(function (txt) { var d = null; try { d = txt ? JSON.parse(txt) : null; } catch (e) { d = null; } return { ok: res.ok, data: d || {} }; });
+    }).then(function (r) {
+      btn.disabled = false;
+      if (!r.ok) {
+        if (r.data && r.data.errors) { showErrors(r.data.errors); H.toast(r.data.error || H.t('err.form'), 'err'); return; }
+        H.toast((r.data && r.data.error) || H.t('api.server'), 'err');
+        return;
+      }
+      state.sent = { reference: r.data.reference, code: r.data.access_code };
+      byId('outRef').textContent = r.data.reference;
+      byId('outCode').textContent = r.data.access_code;
+      state.lastDossier = null;
+      // formulaire réinitialisé
+      each('#appForm input[type=text], #appForm input[type=email], #appForm input[type=tel], #appForm input[type=date]', function (i) { i.value = ''; });
+      byId('consent').checked = false;
+      state.photo = null; renderPhoto();
+      resetSignature();
+      showFace('success');
+      H.toast(H.t('success.toast'), 'ok');
+    }, function () { btn.disabled = false; H.toast(H.t('api.server'), 'err'); });
   }
   function onCopy() {
     if (!state.sent) return;
@@ -404,6 +482,7 @@
   /* ============================ INITIALISATION ============================ */
   function init() {
     renderPhoto();
+    initSignaturePad();
     byId('appForm').addEventListener('submit', onReview);
     byId('btnCopy').addEventListener('click', onCopy);
     byId('accessForm').addEventListener('submit', onAccess);

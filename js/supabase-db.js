@@ -100,6 +100,28 @@
       return res.text().then(function () { if (!res.ok) throw keyErr('api.server', res.status); return path; });
     }, function () { throw keyErr('api.server', 0); });
   }
+  /* signature manuscrite : nom de fichier aléatoire (non devinable depuis la référence) */
+  function uploadSignature(file) {
+    var path = 'signatures/' + uuid() + '.png';
+    return fetch(URL_BASE + '/storage/v1/object/' + BUCKET + '/' + path, {
+      method: 'POST',
+      headers: { 'apikey': KEY, 'Authorization': 'Bearer ' + KEY, 'Content-Type': 'image/png', 'cache-control': '3600', 'x-upsert': 'false' },
+      body: file
+    }).then(function (res) {
+      return res.text().then(function () { if (!res.ok) throw keyErr('api.server', res.status); return path; });
+    }, function () { throw keyErr('api.server', 0); });
+  }
+  function signatureBlob(path) {
+    if (!path) return Promise.resolve(null);
+    return storageBlob(path).catch(function () { return null; });
+  }
+  function adminSignatureBlob(appId) {
+    var s = readAdmin(); if (!s) return Promise.resolve(null);
+    return rpc('fisa_admin_signature_path', { p_token: s.token, p_id: appId }).then(function (r) {
+      if (!r || r.ok !== true || !r.path) return null;
+      return storageBlob(r.path).catch(function () { return null; });
+    }).catch(function () { return null; });
+  }
   function storageBlob(path) {
     var safe = String(path || '').split('/').map(encodeURIComponent).join('/');
     return fetch(URL_BASE + '/storage/v1/object/' + BUCKET + '/' + safe, { headers: { 'apikey': KEY, 'Authorization': 'Bearer ' + KEY } })
@@ -131,11 +153,22 @@
         work = uploadPhoto(photo).then(function (path) { meta.storage_path = path; return meta; });
       } else { work = Promise.resolve(meta); }
     }
+    var signature = fd.get('signature');
     return work.then(function (doc) {
       return pub('submit', { lang: H.locale, fields: fields, docs: doc ? [doc] : [] });
     }).then(function (r) {
-      writeTrack(r.reference, r.access_code);
-      return { ok: true, reference: r.reference, access_code: r.access_code, lang: r.lang };
+      /* signature manuscrite : envoi dans le stockage puis rattachement au dossier (2 tentatives) */
+      function attachSig() {
+        return uploadSignature(signature).then(function (path) {
+          return rpc('fisa_attach_signature', { p_reference: r.reference, p_code: r.access_code, p_path: path, p_size: signature.size, p_mime: 'image/png' }).then(unwrap);
+        });
+      }
+      var attach = Promise.resolve();
+      if (isFile(signature) && signature.size) attach = attachSig().catch(function () { return attachSig().catch(function () { return null; }); });
+      return attach.then(function () {
+        writeTrack(r.reference, r.access_code);
+        return { ok: true, reference: r.reference, access_code: r.access_code, lang: r.lang };
+      });
     });
   }
 
@@ -153,6 +186,7 @@
     }
     if (method === 'POST' && path === '/api/tracking/logout') { clearTrack(); return { ok: true }; }
     if (method === 'GET' && path === '/api/tracking/photo') return trackingPhoto();
+    if (method === 'GET' && path === '/api/tracking/signature') return trackingSignature();
 
     if (method === 'POST' && path === '/api/admin/login') {
       return rpc(RPC_ADM, { p_token: null, p_action: 'login', p_payload: { email: json.email, password: json.password } }).then(function (r) {
@@ -176,6 +210,7 @@
     if (method === 'POST' && (m = /^\/api\/admin\/applications\/(\d+)\/status$/.exec(path))) return adm('application_status', { id: Number(m[1]), status: json.status, message: json.message });
     if (method === 'POST' && (m = /^\/api\/admin\/applications\/(\d+)\/notes$/.exec(path))) return adm('application_note', { id: Number(m[1]), body: json.body });
     if (method === 'GET' && (m = /^\/api\/admin\/applications\/(\d+)\/photo$/.exec(path))) return adminPhoto(Number(m[1]));
+    if (method === 'GET' && (m = /^\/api\/admin\/applications\/(\d+)\/signature$/.exec(path))) return adminSignature(Number(m[1]));
     if (method === 'GET' && path === '/api/admin/members') return adm('members');
     if (method === 'GET' && path === '/api/admin/partners') return adm('partners_list');
     if (method === 'POST' && path === '/api/admin/partners') return adm('partner_create', json);
@@ -194,6 +229,22 @@
   function adminPhoto(appId) {
     return adm('photo', { application_id: appId }).then(function (r) {
       return storageBlob(r.path).then(function (blob) { return { __blob: true, blob: new Blob([blob], { type: r.mime || 'image/jpeg' }), filename: r.original_name || 'photo.jpg' }; });
+    });
+  }
+  function trackingSignature() {
+    var tk = readTrack(); if (!tk) return Promise.reject(keyErr('api.trackExpired', 401));
+    return pub('track_dossier', { reference: tk.reference, code: tk.code }).then(function (r) {
+      var p = r && r.dossier && r.dossier.signature_path;
+      return signatureBlob(p).then(function (blob) {
+        if (!blob) throw keyErr('api.fileNotFound', 404);
+        return { __blob: true, blob: blob, filename: 'signature.png' };
+      });
+    });
+  }
+  function adminSignature(appId) {
+    return adminSignatureBlob(appId).then(function (blob) {
+      if (!blob) throw keyErr('api.fileNotFound', 404);
+      return { __blob: true, blob: blob, filename: 'signature.png' };
     });
   }
 
@@ -236,8 +287,10 @@
           phone: d.phone || '', email: d.email || '',
           emergency_name: d.emergency_name || '', emergency_phone: d.emergency_phone || '',
           member_no: d.member.member_no, code: d.member.code, issued_at: d.member.issued_at, valid_from: d.member.valid_from, valid_until: d.member.valid_until };
-        return pub('track_photo', { reference: tk2.reference, code: tk2.code }).then(function (p) { return storageBlob(p.path).catch(function () { return null; }); }, function () { return null; })
-          .then(function (photoBlob) { return H.FisaPdf.card(member, photoBlob); });
+        return Promise.all([
+          pub('track_photo', { reference: tk2.reference, code: tk2.code }).then(function (p) { return storageBlob(p.path).catch(function () { return null; }); }, function () { return null; }),
+          signatureBlob(d.signature_path)
+        ]).then(function (parts) { return H.FisaPdf.card(member, parts[0], parts[1]); });
       });
     }
     if (path === '/api/tracking/photo') return trackingPhoto().then(function (r) { return { blob: r.blob, filename: r.filename }; });
@@ -252,8 +305,10 @@
       return adm('application_detail', { id: id }).then(function (r) {
         var a = r.application || {};
         if (!a.member_no) throw keyErr('api.cardNotIssued', 404);
-        return adminPhoto(id).then(function (p) { return p.blob; }, function () { return null; })
-          .then(function (photoBlob) { return H.FisaPdf.card(a, photoBlob); });
+        return Promise.all([
+          adminPhoto(id).then(function (p) { return p.blob; }, function () { return null; }),
+          adminSignatureBlob(id)
+        ]).then(function (parts) { return H.FisaPdf.card(a, parts[0], parts[1]); });
       });
     }
     return Promise.reject(keyErr('api.notFound', 404));
