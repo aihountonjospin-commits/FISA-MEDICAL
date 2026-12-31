@@ -47,7 +47,7 @@ create table if not exists public.fisa_applications (
   access_hash text not null,
   lang text not null default 'fr',
   status text not null default 'received'
-    check (status in ('received', 'verification', 'info_requested', 'approved', 'rejected')),
+    check (status in ('received', 'verification', 'awaiting_payment', 'payment_review', 'info_requested', 'approved', 'rejected')),
   last_name text not null,
   first_name text not null,
   birth_date date,
@@ -63,6 +63,8 @@ create table if not exists public.fisa_applications (
   member_issued_at date,
   member_valid_from date,
   member_valid_until date,
+  member_card_status text not null default 'valid'
+    check (member_card_status in ('valid', 'invalid')),
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
   status_updated_at timestamptz not null default now()
@@ -998,7 +1000,7 @@ grant execute on function public.fisa_admin(text, text, jsonb) to anon, authenti
 -- 7. STOCKAGE DES PHOTOS (bucket privé, 5 Mo, images uniquement)
 -- ---------------------------------------------------------------------------
 insert into storage.buckets (id, name, "public", file_size_limit, allowed_mime_types)
-values ('fisa-docs', 'fisa-docs', false, 5242880, array['image/jpeg', 'image/png', 'image/webp'])
+values ('fisa-docs', 'fisa-docs', false, 8388608, array['image/jpeg', 'image/png', 'image/webp', 'application/pdf'])
 on conflict (id) do update
   set "public" = false,
       file_size_limit = excluded.file_size_limit,
@@ -1136,6 +1138,13 @@ begin
 end $fn$;
 
 grant execute on function public.fisa_admin_signature_path(text, bigint) to anon, authenticated;
+
+-- ---------------------------------------------------------------------------
+-- 11. PAIEMENTS DES FRAIS D'ADHÉSION
+--     Table fisa_payments, réglages payment_*, RPC fisa_public_payment et
+--     fisa_admin_payments, suivi enrichi : voir supabase/fisa-payments-patch.sql
+--     (à exécuter après ce schéma sur une base neuve).
+-- ---------------------------------------------------------------------------
 
 -- Fin du script.
 notify pgrst, 'reload schema';
