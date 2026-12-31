@@ -122,6 +122,36 @@
       return storageBlob(r.path).catch(function () { return null; });
     }).catch(function () { return null; });
   }
+
+  /* ---------------------- paiements (virement + justificatif) ---------------------- */
+  function payPub(action, payload) { return rpc('fisa_public_payment', { p_action: action, p_payload: payload || {} }).then(unwrap); }
+  function payAdm(action, payload) {
+    var s = readAdmin();
+    if (!s) return Promise.reject(keyErr('api.sessionExpired', 401));
+    return rpc('fisa_admin_payments', { p_token: s.token, p_action: action, p_payload: payload || {} }).then(function (r) {
+      if (r && r.ok === false && r.status === 401) clearAdmin();
+      return unwrap(r);
+    });
+  }
+  function uploadProof(file) {
+    var ext = extOf(file.name); if (ext === 'jpeg') ext = 'jpg';
+    if (['pdf', 'jpg', 'png', 'webp'].indexOf(ext) === -1) return Promise.reject(keyErr('api.payProofType', 400));
+    if (file.size > 8388608) return Promise.reject(keyErr('api.payProofSize', 400));
+    var path = 'payments/' + uuid() + '.' + ext;
+    var mime = file.type || ({ pdf: 'application/pdf', jpg: 'image/jpeg', png: 'image/png', webp: 'image/webp' })[ext];
+    return fetch(URL_BASE + '/storage/v1/object/' + BUCKET + '/' + path, {
+      method: 'POST',
+      headers: { 'apikey': KEY, 'Authorization': 'Bearer ' + KEY, 'Content-Type': mime, 'cache-control': '3600', 'x-upsert': 'false' },
+      body: file
+    }).then(function (res) {
+      return res.text().then(function () { if (!res.ok) throw keyErr('api.server', res.status); return { path: path, mime: mime }; });
+    }, function () { throw keyErr('api.server', 0); });
+  }
+  function adminPaymentProof(id) {
+    return payAdm('proof_path', { payment_id: id }).then(function (r) {
+      return storageBlob(r.path).then(function (blob) { return { __blob: true, blob: new Blob([blob], { type: r.mime || 'application/pdf' }), filename: r.name || 'justificatif' }; });
+    });
+  }
   function storageBlob(path) {
     var safe = String(path || '').split('/').map(encodeURIComponent).join('/');
     return fetch(URL_BASE + '/storage/v1/object/' + BUCKET + '/' + safe, { headers: { 'apikey': KEY, 'Authorization': 'Bearer ' + KEY } })
@@ -187,6 +217,14 @@
     if (method === 'POST' && path === '/api/tracking/logout') { clearTrack(); return { ok: true }; }
     if (method === 'GET' && path === '/api/tracking/photo') return trackingPhoto();
     if (method === 'GET' && path === '/api/tracking/signature') return trackingSignature();
+    if (method === 'POST' && path === '/api/tracking/payment') {
+      var tkp = readTrack(); if (!tkp) return Promise.reject(keyErr('api.trackExpired', 401));
+      var pf = fd && fd.get('proof');
+      if (!isFile(pf) || !pf.size) return Promise.reject(keyErr('err.payProofMissing', 400));
+      return uploadProof(pf).then(function (up) {
+        return payPub('payment_submit', { reference: tkp.reference, code: tkp.code, path: up.path, name: pf.name || 'justificatif', mime: up.mime, size: pf.size });
+      }).then(function (r) { return { ok: true, dossier: r.dossier }; });
+    }
 
     if (method === 'POST' && path === '/api/admin/login') {
       return rpc(RPC_ADM, { p_token: null, p_action: 'login', p_payload: { email: json.email, password: json.password } }).then(function (r) {
@@ -211,7 +249,17 @@
     if (method === 'POST' && (m = /^\/api\/admin\/applications\/(\d+)\/notes$/.exec(path))) return adm('application_note', { id: Number(m[1]), body: json.body });
     if (method === 'GET' && (m = /^\/api\/admin\/applications\/(\d+)\/photo$/.exec(path))) return adminPhoto(Number(m[1]));
     if (method === 'GET' && (m = /^\/api\/admin\/applications\/(\d+)\/signature$/.exec(path))) return adminSignature(Number(m[1]));
-    if (method === 'GET' && path === '/api/admin/members') return adm('members');
+    if (method === 'GET' && path === '/api/admin/members') return payAdm('members');
+    if (method === 'GET' && path === '/api/admin/payments') return payAdm('list');
+    if (method === 'POST' && path === '/api/admin/payments/request') return payAdm('request', { application_id: json.application_id, message: json.message || '' });
+    if (method === 'GET' && path === '/api/admin/payments/settings') return payAdm('settings_get');
+    if (method === 'POST' && path === '/api/admin/payments/settings') return payAdm('settings_save', { body: json.body || {} });
+    if (method === 'GET' && (m = /^\/api\/admin\/payments\/(\d+)\/proof$/.exec(path))) return adminPaymentProof(Number(m[1]));
+    if (method === 'POST' && (m = /^\/api\/admin\/payments\/(\d+)\/(confirm|reject|refund)$/.exec(path))) {
+      var pact = m[2] === 'reject' ? 'reject_proof' : m[2];
+      return payAdm(pact, { payment_id: Number(m[1]), message: json.message || '' });
+    }
+    if (method === 'POST' && (m = /^\/api\/admin\/members\/(\d+)\/card-status$/.exec(path))) return payAdm('card_status', { application_id: Number(m[1]), status: json.status });
     if (method === 'GET' && path === '/api/admin/partners') return adm('partners_list');
     if (method === 'POST' && path === '/api/admin/partners') return adm('partner_create', json);
     if (method === 'PATCH' && (m = /^\/api\/admin\/partners\/(\d+)$/.exec(path))) { var up = {}; Object.keys(json || {}).forEach(function (k) { up[k] = json[k]; }); up.id = Number(m[1]); return adm('partner_update', up); }
@@ -286,7 +334,7 @@
           birth_date: d.birth_date || '', country: d.country || '',
           phone: d.phone || '', email: d.email || '',
           emergency_name: d.emergency_name || '', emergency_phone: d.emergency_phone || '',
-          member_no: d.member.member_no, code: d.member.code, issued_at: d.member.issued_at, valid_from: d.member.valid_from, valid_until: d.member.valid_until };
+          member_no: d.member.member_no, code: d.member.code, issued_at: d.member.issued_at, valid_from: d.member.valid_from, valid_until: d.member.valid_until, card_status: d.member.card_status || 'valid' };
         return Promise.all([
           pub('track_photo', { reference: tk2.reference, code: tk2.code }).then(function (p) { return storageBlob(p.path).catch(function () { return null; }); }, function () { return null; }),
           signatureBlob(d.signature_path)

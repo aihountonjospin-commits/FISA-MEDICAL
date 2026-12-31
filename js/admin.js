@@ -15,6 +15,7 @@
     apps: { q: '', status: '', page: 1, rows: [], total: 0, pages: 1, counts: {} },
     detail: null,
     members: [],
+    payments: [], paySettings: null,
     partners: [],
     editId: 0, logoData: '', logoRemove: false
   };
@@ -23,10 +24,11 @@
     dash: '<rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/>',
     apps: '<path d="M14 3H7a2 2 0 00-2 2v14a2 2 0 002 2h10a2 2 0 002-2V8z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h4"/>',
     members: '<circle cx="9" cy="8" r="3.2"/><path d="M2.5 20a6.5 6.5 0 0113 0"/><path d="M16 4.9a3.2 3.2 0 010 6.2M17.5 14.4a6.5 6.5 0 014 5.6"/>',
-    partners: '<rect x="2.5" y="5" width="19" height="14" rx="2.5"/><path d="M2.5 10h19M6 15h5"/>'
+    partners: '<rect x="2.5" y="5" width="19" height="14" rx="2.5"/><path d="M2.5 10h19M6 15h5"/>',
+    payments: '<rect x="2.5" y="5.5" width="19" height="13" rx="2.5"/><circle cx="12" cy="12" r="3"/><path d="M6 9.5v5M18 9.5v5"/>'
   };
-  var NAV = ['dash', 'apps', 'members', 'partners'];
-  var TITLE_KEYS = { dash: 'adm.nav.dash', apps: 'adm.nav.apps', members: 'adm.nav.members', partners: 'adm.nav.partners' };
+  var NAV = ['dash', 'apps', 'payments', 'members', 'partners'];
+  var TITLE_KEYS = { dash: 'adm.nav.dash', apps: 'adm.nav.apps', payments: 'adm.nav.payments', members: 'adm.nav.members', partners: 'adm.nav.partners' };
   function navLabel(id) { return H.t(TITLE_KEYS[id] || 'adm.nav.dash'); }
 
   function api(path, opts) {
@@ -101,6 +103,7 @@
     if (view === 'dash') work = loadDash().then(renderDash);
     else if (view === 'apps') work = loadApps().then(renderApps);
     else if (view === 'members') work = loadMembers().then(renderMembers);
+    else if (view === 'payments') work = loadPayments().then(renderPayments);
     else work = loadPartners().then(renderPartners);
     return work.catch(function (e) {
       if (e && e.status === 401) return;
@@ -156,8 +159,9 @@
     });
   }
   function statusOptions(selected, allLabel) {
+    var list = allLabel !== null ? STATUSES : ['received', 'verification', 'awaiting_payment', 'payment_review', 'info_requested', 'approved', 'rejected'];
     var html = allLabel !== null ? '<option value="">' + esc(allLabel) + '</option>' : '';
-    STATUSES.forEach(function (s) { html += '<option value="' + s + '"' + (selected === s ? ' selected' : '') + '>' + esc(H.t('status.' + s)) + '</option>'; });
+    list.forEach(function (s) { html += '<option value="' + s + '"' + (selected === s ? ' selected' : '') + '>' + esc(H.t('status.' + s)) + '</option>'; });
     return html;
   }
   function renderApps() {
@@ -238,11 +242,14 @@
       '<a class="btn btn-soft btn-sm" href="/api/admin/applications/' + a.id + '/signature" target="_blank" rel="noopener">' + esc(H.t('adm.d.photoOpen')) + '</a></div>' : '';
     var memberHtml = '';
     if (a.member_no) {
+      var cst = a.member_card_status === 'invalid' ? 'invalid' : 'valid';
       memberHtml = '<h3 class="ds-title">' + esc(H.t('adm.d.title.member')) + '</h3><div class="d-card"><dl class="dl">' + dl([
         [H.t('member.no'), a.member_no], [H.t('member.code'), a.member_code || ''],
         [H.t('member.issued'), a.member_issued_at ? dateShort(a.member_issued_at) : ''],
-        [H.t('member.valid'), (a.member_valid_from ? dateShort(a.member_valid_from) : '—') + ' → ' + (a.member_valid_until ? dateShort(a.member_valid_until) : '—')]
-      ]) + '</dl><div class="mt-12"><a class="btn btn-primary btn-sm" href="/api/admin/members/' + a.id + '/card" target="_blank" rel="noopener">' + esc(H.t('adm.d.cardDownload')) + '</a></div></div>';
+        [H.t('member.valid'), (a.member_valid_from ? dateShort(a.member_valid_from) : '—') + ' → ' + (a.member_valid_until ? dateShort(a.member_valid_until) : '—')],
+        [H.t('adm.card.status'), cst === 'invalid' ? H.t('adm.card.invalid') : H.t('adm.card.valid')]
+      ]) + '</dl><div class="mt-12"><a class="btn btn-primary btn-sm" href="/api/admin/members/' + a.id + '/card" target="_blank" rel="noopener">' + esc(H.t('adm.d.cardDownload')) + '</a> ' +
+      '<button type="button" class="btn btn-soft btn-sm" data-card-app="' + a.id + '" data-card-next="' + (cst === 'valid' ? 'invalid' : 'valid') + '">' + esc(cst === 'valid' ? H.t('adm.card.markInvalid') : H.t('adm.card.markValid')) + '</button></div></div>';
     }
     var html = '<div class="drawer-scrim" data-close-drawer></div>' +
       '<aside class="drawer" role="dialog" aria-modal="true" aria-labelledby="drawerTitle">' +
@@ -288,12 +295,28 @@
     if (sf) sf.addEventListener('click', function () {
       var status = byId('sfStatus').value, message = (byId('sfMessage').value || '').trim();
       if (status === a.status && !message) { H.toast(H.t('api.statusUnchanged'), 'err'); return; }
-      H.setBusy(sf, true);
-      api('/api/admin/applications/' + a.id + '/status', { method: 'POST', body: { status: status, message: message } }).then(function (r) {
-        state.detail = r; renderDrawer();
-        H.toast(H.t('api.statusUpdated'), '');
-        if (state.view === 'apps' || state.view === 'dash') (state.view === 'apps' ? loadApps().then(renderApps) : loadDash().then(renderDash)).catch(function () { /* ignore */ });
-      }).catch(function (e) { H.setBusy(sf, false); if (e.status !== 401) H.toast((e && e.message) || H.t('api.server'), 'err'); });
+      if (status === 'payment_review') { H.toast(H.t('adm.d.paymentReviewHint'), 'err'); return; }
+      function run() {
+        H.setBusy(sf, true);
+        var call = status === 'awaiting_payment'
+          ? api('/api/admin/payments/request', { method: 'POST', body: { application_id: a.id, message: message } })
+          : api('/api/admin/applications/' + a.id + '/status', { method: 'POST', body: { status: status, message: message } });
+        call.then(function (r) {
+          state.detail = r; renderDrawer();
+          H.toast(H.t('api.statusUpdated'), '');
+          if (state.view === 'apps' || state.view === 'dash') (state.view === 'apps' ? loadApps().then(renderApps) : loadDash().then(renderDash)).catch(function () { /* ignore */ });
+        }).catch(function (e) { H.setBusy(sf, false); if (e.status !== 401) H.toast((e && e.message) || H.t('api.server'), 'err'); });
+      }
+      if (status === 'approved' && a.status !== 'approved') {
+        H.setBusy(sf, true);
+        api('/api/admin/payments').then(function (pr) {
+          var pay = (pr.payments || []).filter(function (x) { return Number(x.application_id) === Number(a.id); })[0];
+          if (!pay || pay.status !== 'confirmed') { H.setBusy(sf, false); H.toast(H.t('adm.d.approveNeedsPayment'), 'err'); return; }
+          run();
+        }).catch(function (e) { H.setBusy(sf, false); if (e.status !== 401) H.toast((e && e.message) || H.t('api.server'), 'err'); });
+        return;
+      }
+      run();
     });
     var na = byId('noteAdd');
     if (na) na.addEventListener('click', function () {
@@ -303,6 +326,17 @@
       api('/api/admin/applications/' + a.id + '/notes', { method: 'POST', body: { body: body } }).then(function (r) {
         state.detail = r; renderDrawer(); H.toast(H.t('api.noteAdded'), '');
       }).catch(function (e) { H.setBusy(na, false); if (e.status !== 401) H.toast((e && e.message) || H.t('api.server'), 'err'); });
+    });
+    each('[data-card-app]', function (b) {
+      b.addEventListener('click', function () {
+        var id = Number(b.getAttribute('data-card-app')), next = b.getAttribute('data-card-next');
+        H.setBusy(b, true);
+        api('/api/admin/members/' + id + '/card-status', { method: 'POST', body: { status: next } }).then(function () {
+          H.toast(H.t('adm.card.updated'), 'ok');
+          if (state.detail && state.detail.application) state.detail.application.member_card_status = next;
+          renderDrawer();
+        }).catch(function (e) { H.setBusy(b, false); if (e.status !== 401) H.toast((e && e.message) || H.t('api.server'), 'err'); });
+      });
     });
   }
   function openDetail(id) {
@@ -319,8 +353,9 @@
     html += '<div class="admin-panel"><div class="admin-panel-head"><h2>' + esc(H.t('adm.members.title', { n: state.members.length })) + '</h2></div><div class="admin-panel-body flush">';
     if (!state.members.length) html += '<div class="empty-state">' + esc(H.t('adm.members.empty')) + '</div>';
     else {
-      html += '<div class="table-wrap"><table class="data"><thead><tr><th>' + esc(H.t('member.no')) + '</th><th>' + esc(H.t('t.applicant')) + '</th><th>' + esc(H.t('t.country')) + '</th><th>' + esc(H.t('member.issued')) + '</th><th>' + esc(H.t('member.valid')) + '</th><th>' + esc(H.t('member.code')) + '</th><th></th></tr></thead><tbody>';
+      html += '<div class="table-wrap"><table class="data"><thead><tr><th>' + esc(H.t('member.no')) + '</th><th>' + esc(H.t('t.applicant')) + '</th><th>' + esc(H.t('t.country')) + '</th><th>' + esc(H.t('member.issued')) + '</th><th>' + esc(H.t('member.valid')) + '</th><th>' + esc(H.t('member.code')) + '</th><th>' + esc(H.t('adm.card.status')) + '</th><th></th></tr></thead><tbody>';
       state.members.forEach(function (m) {
+        var cs = m.card_status === 'invalid' ? 'invalid' : 'valid';
         html += '<tr data-open-app="' + esc(m.id) + '" class="clickable">' +
           '<td><span class="mono cell-strong">' + esc(m.member_no) + '</span></td>' +
           '<td>' + esc((m.first_name || '') + ' ' + (m.last_name || '')) + '<span class="cell-sub">' + esc(m.email || '') + '</span></td>' +
@@ -328,12 +363,116 @@
           '<td>' + esc(m.issued_at ? dateShort(m.issued_at) : '—') + '</td>' +
           '<td>' + esc(m.valid_until ? dateShort(m.valid_until) : '—') + '</td>' +
           '<td><span class="mono">' + esc(m.member_code || '—') + '</span></td>' +
-          '<td class="text-right"><a class="btn btn-soft btn-sm" href="/api/admin/members/' + m.id + '/card" target="_blank" rel="noopener">' + esc(H.t('adm.d.pdfCard')) + '</a></td></tr>';
+          '<td><span class="card-state cs-' + cs + '">' + esc(cs === 'invalid' ? H.t('adm.card.invalid') : H.t('adm.card.valid')) + '</span></td>' +
+          '<td class="text-right"><div class="dar-actions">' +
+          '<button type="button" class="btn btn-ghost btn-sm" data-card-toggle="' + m.id + '" data-card-next="' + (cs === 'valid' ? 'invalid' : 'valid') + '">' + esc(cs === 'valid' ? H.t('adm.card.markInvalid') : H.t('adm.card.markValid')) + '</button>' +
+          '<a class="btn btn-soft btn-sm" href="/api/admin/members/' + m.id + '/card" target="_blank" rel="noopener">' + esc(H.t('adm.d.pdfCard')) + '</a></div></td></tr>';
       });
       html += '</tbody></table></div>';
     }
     html += '</div></div>';
     box.innerHTML = html;
+    each('[data-card-toggle]', function (b) {
+      b.addEventListener('click', function (ev) {
+        ev.stopPropagation();
+        var id = Number(b.getAttribute('data-card-toggle')), next = b.getAttribute('data-card-next');
+        H.setBusy(b, true);
+        api('/api/admin/members/' + id + '/card-status', { method: 'POST', body: { status: next } }).then(function () {
+          H.toast(H.t('adm.card.updated'), 'ok');
+          return loadMembers();
+        }).then(renderMembers).catch(function (e) { H.setBusy(b, false); if (e.status !== 401) H.toast((e && e.message) || H.t('api.server'), 'err'); });
+      });
+    });
+  }
+
+  /* ============================== PAIEMENTS ============================== */
+  function loadPayments() {
+    return Promise.all([api('/api/admin/payments'), api('/api/admin/payments/settings')]).then(function (r) {
+      state.payments = r[0].payments || [];
+      state.paySettings = r[1].settings || {};
+    });
+  }
+  function money(v, c) {
+    var n = Number(v); if (!isFinite(n)) n = 0;
+    try { return new Intl.NumberFormat(H.intlLocale(), { style: 'currency', currency: c || 'EUR', maximumFractionDigits: 0 }).format(n); }
+    catch (e) { return String(v) + ' ' + (c || 'EUR'); }
+  }
+  function renderPayments() {
+    var box = byId('adminContent'); if (!box) return;
+    var s = state.paySettings || {};
+    var html = '<div class="page-intro"><p>' + esc(H.t('adm.pay.lead')) + '</p></div>';
+    html += '<div class="admin-panel"><div class="admin-panel-head"><h2>' + esc(H.t('adm.pay.settingsTitle')) + '</h2></div><div class="admin-panel-body">' +
+      '<div class="partner-form-grid">' +
+      '<div class="field"><label for="psHolder">' + esc(H.t('adm.pay.holder')) + '</label><input type="text" id="psHolder" maxlength="160" value="' + esc(s.payment_holder || '') + '"></div>' +
+      '<div class="field"><label for="psBank">' + esc(H.t('adm.pay.bank')) + '</label><input type="text" id="psBank" maxlength="160" value="' + esc(s.payment_bank || '') + '"></div>' +
+      '<div class="field span-2"><label for="psIban">' + esc(H.t('adm.pay.iban')) + '</label><input type="text" id="psIban" class="mono" maxlength="64" value="' + esc(s.payment_iban || '') + '"></div>' +
+      '<div class="field"><label for="psBic">' + esc(H.t('adm.pay.bic')) + '</label><input type="text" id="psBic" class="mono" maxlength="32" value="' + esc(s.payment_bic || '') + '"></div>' +
+      '<div class="field"><label for="psType">' + esc(H.t('adm.pay.type')) + '</label><input type="text" id="psType" maxlength="160" value="' + esc(s.payment_type || '') + '"></div>' +
+      '<div class="field span-2"><label for="psMotif">' + esc(H.t('adm.pay.motif')) + '</label><input type="text" id="psMotif" maxlength="300" value="' + esc(s.payment_motif || '') + '"></div>' +
+      '<div class="field"><label for="psAmount">' + esc(H.t('adm.pay.amount')) + '</label><input type="text" id="psAmount" maxlength="20" value="' + esc(s.fee_amount || '3700') + '"></div>' +
+      '<div class="field"><label for="psCurrency">' + esc(H.t('adm.pay.currency')) + '</label><input type="text" id="psCurrency" maxlength="10" value="' + esc(s.fee_currency || 'EUR') + '"></div>' +
+      '</div>' +
+      '<div class="mt-12 text-right"><button type="button" class="btn btn-primary btn-sm" id="psSave">' + esc(H.t('adm.pay.save')) + '</button></div>' +
+      '</div></div>';
+    var list = state.payments || [];
+    html += '<div class="admin-panel"><div class="admin-panel-head"><h2>' + esc(H.t('adm.pay.listTitle', { n: list.length })) + '</h2></div><div class="admin-panel-body flush">';
+    if (!list.length) html += '<div class="empty-state">' + esc(H.t('adm.pay.empty')) + '</div>';
+    else {
+      html += '<div class="table-wrap"><table class="data"><thead><tr><th>' + esc(H.t('adm.pay.thRef')) + '</th><th>' + esc(H.t('adm.pay.thMember')) + '</th><th>' + esc(H.t('adm.pay.thAmount')) + '</th><th>' + esc(H.t('adm.pay.thStatus')) + '</th><th>' + esc(H.t('adm.pay.thProof')) + '</th><th></th></tr></thead><tbody>';
+      list.forEach(function (p) {
+        var nm = ((p.first_name || '') + ' ' + (p.last_name || '')).trim();
+        var canProof = !!(p.proof_name && p.proof_uploaded_at);
+        var acts = '';
+        if (p.status === 'proof_received') acts += '<button type="button" class="btn btn-primary btn-sm" data-pay-act="confirm" data-pay-id="' + p.id + '">' + esc(H.t('adm.pay.confirm')) + '</button> <button type="button" class="btn btn-ghost btn-sm" data-pay-act="reject" data-pay-id="' + p.id + '">' + esc(H.t('adm.pay.reject')) + '</button>';
+        if (p.status === 'confirmed') acts += '<button type="button" class="btn btn-ghost btn-sm" data-pay-act="refund" data-pay-id="' + p.id + '">' + esc(H.t('adm.pay.refund')) + '</button>';
+        html += '<tr><td><span class="mono cell-strong">' + esc(p.reference) + '</span>' + (p.member_no ? '<span class="cell-sub">' + esc(p.member_no) + '</span>' : '') + '</td>' +
+          '<td>' + esc(nm || '—') + '<span class="cell-sub">' + esc(p.email || '') + '</span></td>' +
+          '<td>' + esc(money(p.amount, p.currency)) + '</td>' +
+          '<td><span class="pay-state ps-' + esc(p.status) + '">' + esc(H.t('pay.status.' + p.status)) + '</span></td>' +
+          '<td>' + (canProof ? '<button type="button" class="btn btn-soft btn-sm" data-pay-proof="' + p.id + '">' + esc(H.t('adm.pay.viewProof')) + '</button>' : '<span class="muted small">' + esc(H.t('adm.pay.noProof')) + '</span>') + '</td>' +
+          '<td class="text-right"><div class="dar-actions">' + acts + '</div></td></tr>';
+      });
+      html += '</tbody></table></div>';
+    }
+    html += '</div></div>';
+    box.innerHTML = html;
+
+    var save = byId('psSave');
+    if (save) save.addEventListener('click', function () {
+      var body = {
+        payment_holder: byId('psHolder').value || '', payment_bank: byId('psBank').value || '',
+        payment_iban: byId('psIban').value || '', payment_bic: byId('psBic').value || '',
+        payment_type: byId('psType').value || '', payment_motif: byId('psMotif').value || '',
+        fee_amount: byId('psAmount').value || '', fee_currency: byId('psCurrency').value || ''
+      };
+      H.setBusy(save, true);
+      api('/api/admin/payments/settings', { method: 'POST', body: { body: body } }).then(function () {
+        H.toast(H.t('api.settingsSaved'), 'ok');
+        return loadPayments().then(renderPayments);
+      }).catch(function (e) { H.setBusy(save, false); if (e.status !== 401) H.toast((e && e.message) || H.t('api.server'), 'err'); });
+    });
+    each('[data-pay-proof]', function (b) {
+      b.addEventListener('click', function () {
+        var id = b.getAttribute('data-pay-proof');
+        window.fetch('/api/admin/payments/' + id + '/proof').then(function (r) { if (!r.ok) throw new Error(H.t('api.docNotFound')); return r.blob(); })
+          .then(function (blob) { var u = URL.createObjectURL(blob); window.open(u, '_blank', 'noopener'); setTimeout(function () { URL.revokeObjectURL(u); }, 60000); })
+          .catch(function (e) { H.toast((e && e.message) || H.t('api.server'), 'err'); });
+      });
+    });
+    each('[data-pay-act]', function (b) {
+      b.addEventListener('click', function () {
+        var id = b.getAttribute('data-pay-id'), act = b.getAttribute('data-pay-act');
+        var msg = '';
+        if (act === 'confirm') { if (!window.confirm(H.t('adm.pay.confirmAsk'))) return; }
+        else if (act === 'reject') { msg = window.prompt(H.t('adm.pay.rejectPrompt'), '') || ''; }
+        else if (act === 'refund') { if (!window.confirm(H.t('adm.pay.refundAsk'))) return; }
+        H.setBusy(b, true);
+        api('/api/admin/payments/' + id + '/' + act, { method: 'POST', body: { message: msg } }).then(function () {
+          H.toast(act === 'confirm' ? H.t('adm.pay.done') : H.t('api.settingsSaved'), 'ok');
+          return loadPayments().then(renderPayments);
+        }).catch(function (e) { H.setBusy(b, false); if (e.status !== 401) H.toast((e && e.message) || H.t('api.server'), 'err'); });
+      });
+    });
   }
 
   /* ============================== PARTENAIRES ============================== */

@@ -1035,11 +1035,18 @@
     d.text('La solidarietà che apre nuove prospettive.', cx + 91.5, ct + 66, 6.6, { font: 'F3', color: '0.900 0.945 0.995' });
     /* titre, badge « membre actif », n° de carte */
     d.text(T('card.title'), cx + cw - 22, ct + 29, 10.8, { bold: true, color: P.white, align: 'right', spacing: 1.0 });
-    var act = T('card.active').toUpperCase();
-    var aw = tw(act, 7.0, true) + 26, bx = cx + cw - 22 - aw, by = ct + 40;
-    d.rrect(bx, by, aw, 18, 9, P.white);
-    d.circle(bx + 10, by + 9, 2.6, P.red);
-    d.text(act, bx + 16, by + 11.9, 7.0, { bold: true, color: P.blue, spacing: 0.3 });
+    var invalid = m.card_status === 'invalid';
+    var act = T(invalid ? 'card.invalid' : 'card.active').toUpperCase();
+    if (invalid) {
+      var aw = tw(act, 7.0, true) + 22, bx = cx + cw - 22 - aw, by = ct + 40;
+      d.rrect(bx, by, aw, 18, 9, P.red);
+      d.text(act, bx + aw / 2, by + 11.9, 7.0, { bold: true, color: P.white, align: 'center', spacing: 0.4 });
+    } else {
+      var aw = tw(act, 7.0, true) + 26, bx = cx + cw - 22 - aw, by = ct + 40;
+      d.rrect(bx, by, aw, 18, 9, P.white);
+      d.circle(bx + 10, by + 9, 2.6, P.red);
+      d.text(act, bx + 16, by + 11.9, 7.0, { bold: true, color: P.blue, spacing: 0.3 });
+    }
     d.text('N° ' + (m.member_no || '—'), cx + cw - 22, ct + 72, 7.9, { bold: true, color: '0.800 0.885 0.975', align: 'right', spacing: 0.8 });
 
     /* photo 35 × 45 mm encadrée bleu */
@@ -1153,11 +1160,17 @@
     d.text('FISA', x + 34, top + 15, 9.6, { bold: true, color: P.white, spacing: 0.8 });
     d.text('Fondo Internazionale di Solidarietà e Aiuto', x + 34.4, top + 21.4, 2.9, { color: '0.800 0.885 0.975' });
     d.text(T('card.title'), x + W - 7, top + 12.5, 4.6, { bold: true, color: P.white, align: 'right', spacing: 0.5 });
-    var act = T('card.active').toUpperCase();
+    var invalid2 = m.card_status === 'invalid';
+    var act = T(invalid2 ? 'card.invalid' : 'card.active').toUpperCase();
     var aw = tw(act, 3.3, true) + 11, bx = x + W - 7 - aw, by = top + 16.8;
-    d.rrect(bx, by, aw, 7.8, 3.9, P.white);
-    d.circle(bx + 4.6, by + 3.9, 1.3, P.red);
-    d.text(act, bx + 7.6, by + 5.3, 3.3, { bold: true, color: P.blue });
+    if (invalid2) {
+      d.rrect(bx, by, aw, 7.8, 3.9, P.red);
+      d.text(act, bx + aw / 2, by + 5.3, 3.3, { bold: true, color: P.white, align: 'center' });
+    } else {
+      d.rrect(bx, by, aw, 7.8, 3.9, P.white);
+      d.circle(bx + 4.6, by + 3.9, 1.3, P.red);
+      d.text(act, bx + 7.6, by + 5.3, 3.3, { bold: true, color: P.blue });
+    }
 
     /* photo 35 × 45 mm + code-barres */
     var px = x + 9, pt = top + 44, pw = 40, ph = pw * 45 / 35;
@@ -1302,7 +1315,8 @@
       code: member.code || member.member_code || '',
       issued_at: member.issued_at || member.member_issued_at || '',
       valid_from: member.valid_from || member.member_valid_from || '',
-      valid_until: member.valid_until || member.member_valid_until || ''
+      valid_until: member.valid_until || member.member_valid_until || '',
+      card_status: member.card_status || member.member_card_status || 'valid'
     };
     var validRange = dateDot(m.valid_from) + ' – ' + dateDot(m.valid_until);
     var fullName = ((m.first_name || '') + ' ' + (m.last_name || '')).trim() || '—';

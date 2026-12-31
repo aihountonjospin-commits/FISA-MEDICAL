@@ -371,6 +371,7 @@
     state.lastDossier = null;
     byId('accessCard').hidden = false;
     byId('dossierView').hidden = true;
+    var pb = byId('payBox'); if (pb) pb.hidden = true;
     var e = byId('accessError');
     if (err) { e.textContent = err; e.hidden = false; } else { e.textContent = ''; e.hidden = true; }
   }
@@ -403,7 +404,68 @@
     byId('mcValid').textContent = dateShort(d.member.valid_from) + ' → ' + dateShort(d.member.valid_until);
     byId('mcIssued').textContent = dateShort(d.member.issued_at);
     byId('mcCode').textContent = d.member.code || '';
+    var mcSt = byId('mcStatus');
+    if (mcSt) {
+      var inv = d.member.card_status === 'invalid';
+      mcSt.hidden = !inv;
+      mcSt.textContent = inv ? H.t('member.cardInvalid') : '';
+      mcSt.className = 'hint mc-status' + (inv ? ' is-invalid' : '');
+    }
     loadMemberPhoto();
+  }
+
+  /* ============================ FRAIS D'ADHÉSION ============================ */
+  function fmtMoney(amount, currency) {
+    var n = Number(amount); if (!isFinite(n)) n = 0;
+    try { return new Intl.NumberFormat(H.intlLocale(), { style: 'currency', currency: currency || 'EUR', maximumFractionDigits: 0 }).format(n); }
+    catch (e) { return String(amount) + ' ' + (currency || 'EUR'); }
+  }
+  function renderPayment(d) {
+    var box = byId('payBox'); if (!box) return;
+    var p = d.payment || null, info = d.payment_info || {};
+    var active = !!p && ['pending', 'proof_received', 'proof_rejected'].indexOf(p.status) !== -1 && (d.status === 'awaiting_payment' || d.status === 'payment_review');
+    box.hidden = !active;
+    if (!active) return;
+    byId('payAmount').textContent = fmtMoney(p.amount || info.amount, p.currency || info.currency);
+    var pill = byId('payStatus');
+    pill.textContent = H.t('pay.status.' + p.status);
+    pill.className = 'pay-status ps-' + p.status;
+    function setRow(id, key) {
+      var dd = byId(id); if (!dd) return;
+      var row = dd.parentNode;
+      var v = info[key] || '';
+      dd.textContent = v || '—';
+      if (row) row.hidden = !v;
+    }
+    setRow('payHolder', 'holder'); setRow('payIban', 'iban'); setRow('payBic', 'bic'); setRow('payBank', 'bank'); setRow('payType', 'type'); setRow('payMotif', 'motif');
+    var form = byId('payForm'), note = byId('payProofNote');
+    if (note) {
+      if (p.status === 'proof_received') { note.hidden = false; note.textContent = H.t('pay.proofReceived', { date: dateShort(p.proof_uploaded_at) }); }
+      else if (p.status === 'proof_rejected') { note.hidden = false; note.textContent = H.t('pay.proofRejected'); }
+      else { note.hidden = true; note.textContent = ''; }
+    }
+    if (form) form.hidden = p.status === 'proof_received';
+  }
+  function onPaySubmit(ev) {
+    ev.preventDefault();
+    var inp = byId('payFile'), btn = byId('paySubmit');
+    var file = inp && inp.files && inp.files[0];
+    if (!file) { H.toast(H.t('err.payProofMissing'), 'err'); return; }
+    var ext = extOf(file.name);
+    if (['pdf', 'jpg', 'jpeg', 'png', 'webp'].indexOf(ext) === -1) { H.toast(H.t('err.payProofType'), 'err'); return; }
+    if (file.size > 8 * 1024 * 1024) { H.toast(H.t('err.payProofSize'), 'err'); return; }
+    if (btn && btn.disabled) return;
+    if (btn) btn.disabled = true;
+    var fd = new FormData(); fd.append('proof', file, file.name);
+    fetch('/api/tracking/payment', { method: 'POST', body: fd, headers: { 'X-Hope-Lang': H.locale } })
+      .then(function (res) { return res.text().then(function (txt) { var j = null; try { j = txt ? JSON.parse(txt) : null; } catch (e) { j = null; } return { ok: res.ok, data: j || {} }; }); })
+      .then(function (r) {
+        if (btn) btn.disabled = false;
+        if (!r.ok) { H.toast((r.data && r.data.error) || H.t('api.server'), 'err'); return; }
+        if (inp) inp.value = '';
+        H.toast(H.t('pay.proofSent'), 'ok');
+        loadDossier();
+      }, function () { if (btn) btn.disabled = false; H.toast(H.t('api.server'), 'err'); });
   }
   function renderDossier(d) {
     state.lastDossier = d;
@@ -420,6 +482,7 @@
     byId('statusTitle').textContent = H.statusLabel(d.status);
     byId('statusDesc').textContent = H.t('statusDesc.' + d.status);
     renderMember(d);
+    renderPayment(d);
     var tl = byId('timeline');
     tl.textContent = '';
     (d.timeline || []).forEach(function (it) {
@@ -486,6 +549,7 @@
     byId('appForm').addEventListener('submit', onReview);
     byId('btnCopy').addEventListener('click', onCopy);
     byId('accessForm').addEventListener('submit', onAccess);
+    var payForm = byId('payForm'); if (payForm) payForm.addEventListener('submit', onPaySubmit);
     byId('logoutBtn').addEventListener('click', onLogout);
     byId('ctaJoin').addEventListener('click', openModal);
     ['med', 'banks'].forEach(function (which) {
