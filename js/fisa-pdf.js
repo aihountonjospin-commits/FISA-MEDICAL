@@ -757,8 +757,7 @@
       { t: m.email || '—', size: 4.0 }
     ]);
     y = block(T('card.back.assistance'), y, [
-      { t: 'contact@fisa-assistance.eu', size: 4.2 },
-      { t: 'fisa-medical.vercel.app', size: 4.2 }
+      { t: 'contact@fisa-assistance.eu', size: 4.2 }
     ]);
     y = block(T('card.back.conditions'), y, [
       { t: '• ' + T('card.back.cond1'), size: 3.4, color: '0.30 0.36 0.44' },
@@ -787,7 +786,7 @@
     d.rect(x, top + H - 12.6, W, 1.2, GOLD);
     d.rrect(x, top + H - 11.4, W, 11.4, R, NAVY_D);
     d.rect(x, top + H - 11.4, W, 6, NAVY_D);
-    d.text(T('card.issuer_value') + ' · fisa-medical.vercel.app', x + 8, top + H - 4, 3.3, { color: GOLD_L });
+    d.text(T('card.issuer_value'), x + 8, top + H - 4, 3.3, { color: GOLD_L });
     d.text(validRange, x + W - 8, top + H - 4, 3.5, { bold: true, color: COL.white, align: 'right' });
   }
   function cropMarks(d, x, top, w, h, len, col) {
@@ -1003,7 +1002,7 @@
     d.line(PW / 2 + 40, 76, PW / 2 + 160, 76, '0.160 0.420 0.720', 0.5);
     /* pied de page */
     d.line(PM, PH - 78, PW - PM, PH - 78, '0.130 0.395 0.700', 0.6);
-    d.text('fisa-medical.vercel.app', PM, PH - 62, 7.6, { color: '0.700 0.800 0.925' });
+    d.text(T('card.footer'), PM, PH - 62, 7.6, { color: '0.700 0.800 0.925' });
     d.text('contact@fisa-assistance.eu', PW - PM, PH - 62, 7.6, { color: '0.700 0.800 0.925', align: 'right' });
     d.text(T('card.issuer_value') || 'FISA', PW / 2, PH - 62, 7.4, { color: '0.560 0.700 0.870', align: 'center' });
   }
@@ -1138,7 +1137,7 @@
     /* pied de page */
     d.line(PM, PH - 58, PW - PM, PH - 58, '0.800 0.862 0.935', 0.6);
     d.text('FISA · ' + T('card.issuer_value'), PM, PH - 42, 7.2, { color: PREM.muted });
-    d.text('fisa-medical.vercel.app', PW - PM, PH - 42, 7.4, { color: PREM.blue, align: 'right' });
+    d.text(T('card.footer'), PW - PM, PH - 42, 7.4, { color: PREM.blue, align: 'right' });
     d.text('contact@fisa-assistance.eu', PW / 2, PH - 42, 7.2, { color: PREM.muted, align: 'center' });
   }
 
@@ -1268,8 +1267,7 @@
       { t: m.email || '—', size: 4.0 }
     ]);
     y = block(T('card.back.assistance'), y, [
-      { t: 'contact@fisa-assistance.eu', size: 4.2 },
-      { t: 'fisa-medical.vercel.app', size: 4.2 }
+      { t: 'contact@fisa-assistance.eu', size: 4.2 }
     ]);
     y = block(T('card.back.conditions'), y, [
       { t: '• ' + T('card.back.cond1'), size: 3.4, color: P.text },
@@ -1298,7 +1296,7 @@
     d.rect(x, top + H - 12.8, W, 1.3, P.red);
     d.rrectGrad(x, top + H - 11.5, W, 11.5, R, [0.020, 0.125, 0.282], [0.035, 0.235, 0.494]);
     d.rect(x, top + H - 11.5, W, 5.8, '0.035 0.235 0.494');
-    d.text(T('card.issuer_value') + ' · fisa-medical.vercel.app', x + 8, top + H - 4.1, 3.3, { color: '0.860 0.920 0.990' });
+    d.text(T('card.issuer_value'), x + 8, top + H - 4.1, 3.3, { color: '0.860 0.920 0.990' });
     d.text(validRange, x + W - 8, top + H - 4.1, 3.5, { bold: true, color: P.white, align: 'right' });
   }
 
