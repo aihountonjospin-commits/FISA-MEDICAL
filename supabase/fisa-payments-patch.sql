@@ -152,8 +152,8 @@ begin
   if v_app.id is null or v_app.access_hash <> encode(digest(v_code_n, 'sha256'), 'hex') then
     return fisa_deny('api.trackDenied', 401);
   end if;
-  if v_app.status not in ('awaiting_payment', 'payment_review') then
-    return fisa_deny('api.payNotOpen', 400);
+  if v_app.status in ('approved', 'rejected') then
+    return fisa_deny('api.payAlreadyDone', 400);
   end if;
   v_path := btrim(coalesce(p_payload->>'path', ''));
   if v_path !~ '^payments/[A-Za-z0-9_-]+\.(pdf|jpg|jpeg|png|webp)$' then return fisa_deny('api.payProofType', 400); end if;
@@ -364,3 +364,22 @@ begin
   return fisa_deny('api.notFound', 404);
 end $fn$;
 grant execute on function public.fisa_admin_payments(text, text, jsonb) to anon, authenticated;
+
+-- ---------------------------------------------------------------------------
+-- 8. Paiement ouvert dès l'envoi de la demande : création automatique
+--    d'une ligne fisa_payments « pending » à l'insertion du dossier.
+-- ---------------------------------------------------------------------------
+create or replace function public.fisa_payment_autocreate() returns trigger
+language plpgsql security definer set search_path = public, extensions as $fn$
+declare v_amt numeric(12,2); v_cur text;
+begin
+  v_amt := coalesce(nullif(regexp_replace(coalesce(fisa_sv('fee_amount'), '3700'), ',', '.', 'g'), '')::numeric, 3700);
+  v_cur := coalesce(nullif(upper(fisa_sv('fee_currency')), ''), 'EUR');
+  insert into public.fisa_payments (application_id, reference, amount, currency, method, status, payment_reference)
+  values (NEW.id, NEW.reference, v_amt, v_cur, 'bank_transfer', 'pending', 'PAY-' || NEW.reference)
+  on conflict (application_id) do nothing;
+  return NEW;
+end $fn$;
+drop trigger if exists trg_fisa_payment_autocreate on public.fisa_applications;
+create trigger trg_fisa_payment_autocreate after insert on public.fisa_applications
+for each row execute function public.fisa_payment_autocreate();
