@@ -11,12 +11,12 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700;9..40,800&amp;display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/style.css?v=7">
-  <link rel="stylesheet" href="css/fisa.css?v=5">
+  <link rel="stylesheet" href="css/fisa.css?v=6">
   <script src="js/config.js?v=1" defer></script>
   <script src="js/i18n.js?v=21" defer></script>
   <script src="js/supabase-db.js?v=6" defer></script>
   <script src="js/fisa-pdf.js?v=10" defer></script>
-  <script src="js/app.js?v=35" defer></script>
+  <script src="js/app.js?v=36" defer></script>
 </head>
 <body>
 
@@ -279,6 +279,36 @@
                 <strong id="outCode">…</strong>
               </div>
             </div>
+
+            <!-- Aperçu de la carte de membre -->
+            <div class="pv-wrap">
+              <p class="eyebrow" data-i18n="success.previewTitle">Aperçu de votre carte de membre</p>
+              <div class="pv-card">
+                <div class="pv-head">
+                  <span class="pv-brand">FISA</span>
+                  <span class="pv-title" data-i18n="card.title">CARTE DE MEMBRE</span>
+                  <span class="pv-badge" data-i18n="card.preview">APERÇU</span>
+                </div>
+                <div class="pv-body">
+                  <div class="pv-photo"><img id="pvPhoto" alt="" hidden></div>
+                  <div class="pv-info">
+                    <strong id="pvName">—</strong>
+                    <span class="pv-ref" id="pvRef"></span>
+                    <img id="pvSign" class="pv-sign" alt="" hidden>
+                  </div>
+                </div>
+              </div>
+              <p class="hint" data-i18n="success.previewNote">Ceci est un aperçu : votre carte définitive vous sera délivrée après vérification du dossier et du paiement.</p>
+            </div>
+
+            <!-- Frais d'adhésion : pourquoi et comment payer -->
+            <div class="pv-pay">
+              <p class="eyebrow" data-i18n="pay.eyebrow">Frais d'adhésion</p>
+              <p class="pay-amount-line"><strong id="pvAmount">3 700 €</strong> <span data-i18n="home.adhesionPeriod">pour deux ans</span></p>
+              <p class="pv-why"><strong data-i18n="pay.why">Pourquoi ces frais ?</strong> <span data-i18n="pay.whyText">Les frais d'adhésion couvrent l'instruction de votre dossier, l'édition et la gestion de votre carte de membre, ainsi que l'accès au réseau médical partenaire et au service d'assistance pendant les deux années d'adhésion.</span></p>
+              <a class="btn btn-primary btn-lg" id="pvPayBtn" href="#/suivi" data-i18n="success.payBtn">Régler les frais d'adhésion</a>
+            </div>
+
             <div class="done-actions">
               <a class="btn btn-primary btn-lg" id="dlPdf" href="/api/tracking/pdf" data-i18n="success.dlPdf">Télécharger mon récapitulatif PDF</a>
               <button type="button" class="btn btn-ghost" id="btnCopy" data-i18n="success.copy">Copier mes accès</button>
@@ -343,7 +373,8 @@
               <span class="pay-status" id="payStatus">…</span>
             </div>
             <p class="pay-amount-line"><strong id="payAmount">3 700 €</strong> <span data-i18n="home.adhesionPeriod">pour deux ans</span></p>
-            <p class="hint" data-i18n="pay.hint">Effectuez un virement bancaire en indiquant impérativement la référence ci-dessous dans le motif, puis déposez votre justificatif de paiement.</p>
+            <p class="pv-why pay-why"><strong data-i18n="pay.why">Pourquoi ces frais ?</strong> <span data-i18n="pay.whyText">Les frais d'adhésion couvrent l'instruction de votre dossier, l'édition et la gestion de votre carte de membre, ainsi que l'accès au réseau médical partenaire et au service d'assistance pendant les deux années d'adhésion.</span></p>
+            <p class="hint" data-i18n="pay.hint">Effectuez un virement bancaire en indiquant impérativement le motif ci-dessous, puis déposez votre justificatif de paiement.</p>
             <dl class="pay-dl">
               <div><dt data-i18n="pay.holder">Titulaire du compte</dt><dd id="payHolder">—</dd></div>
               <div><dt data-i18n="pay.iban">IBAN</dt><dd id="payIban" class="mono">—</dd></div>
