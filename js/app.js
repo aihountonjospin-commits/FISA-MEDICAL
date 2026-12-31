@@ -321,6 +321,21 @@
       } catch (e) { resolve(null); }
     });
   }
+  var pvPhotoUrl = null;
+  function renderSuccessPreview(pv) {
+    pv = pv || {};
+    var img = byId('pvPhoto');
+    if (img) {
+      if (pvPhotoUrl) { try { URL.revokeObjectURL(pvPhotoUrl); } catch (e) { /* ignore */ } pvPhotoUrl = null; }
+      if (pv.photoUrl) { pvPhotoUrl = pv.photoUrl; img.src = pv.photoUrl; img.hidden = false; }
+      else { img.removeAttribute('src'); img.hidden = true; }
+    }
+    var nm = byId('pvName'); if (nm) nm.textContent = pv.name || '—';
+    var rf = byId('pvRef'); if (rf) rf.textContent = pv.ref || '';
+    var sg = byId('pvSign');
+    if (sg) { if (pv.sigUrl) { sg.src = pv.sigUrl; sg.hidden = false; } else { sg.removeAttribute('src'); sg.hidden = true; } }
+    var am = byId('pvAmount'); if (am) am.textContent = feeString();
+  }
   function onReview(ev) {
     ev.preventDefault();
     var v = collect();
@@ -351,6 +366,11 @@
       byId('outRef').textContent = r.data.reference;
       byId('outCode').textContent = r.data.access_code;
       state.lastDossier = null;
+      /* aperçu de la carte avant réinitialisation du formulaire */
+      var pv = { name: ((v.first_name || '') + ' ' + (v.last_name || '')).trim(), ref: r.data.reference, photoUrl: '', sigUrl: '' };
+      if (state.photo) { try { pv.photoUrl = URL.createObjectURL(state.photo); } catch (e) { /* ignore */ } }
+      try { pv.sigUrl = byId('sigPad').toDataURL('image/png'); } catch (e) { /* ignore */ }
+      renderSuccessPreview(pv);
       // formulaire réinitialisé
       each('#appForm input[type=text], #appForm input[type=email], #appForm input[type=tel], #appForm input[type=date]', function (i) { i.value = ''; });
       byId('consent').checked = false;
@@ -423,7 +443,7 @@
   function renderPayment(d) {
     var box = byId('payBox'); if (!box) return;
     var p = d.payment || null, info = d.payment_info || {};
-    var active = !!p && ['pending', 'proof_received', 'proof_rejected'].indexOf(p.status) !== -1 && (d.status === 'awaiting_payment' || d.status === 'payment_review');
+    var active = !!p && ['pending', 'proof_received', 'proof_rejected'].indexOf(p.status) !== -1 && ['approved', 'rejected'].indexOf(d.status) === -1;
     box.hidden = !active;
     if (!active) return;
     byId('payAmount').textContent = fmtMoney(p.amount || info.amount, p.currency || info.currency);
