@@ -1031,8 +1031,8 @@
     drawLogoMark(d, cx + 20, ct + 14, 56);
     d.paint(d.rrectPath(cx + 20, ct + 14, 56, 56, 56 * 0.22), { stroke: P.red, width: 0.9 });
     d.text('FISA', cx + 90, ct + 39, 25, { bold: true, color: P.white, spacing: 1.8 });
-    d.text('Fondo Internazionale di Solidarietà e Aiuto', cx + 91.5, ct + 53, 6.5, { color: '0.780 0.870 0.965' });
-    d.text('La solidarietà che apre nuove prospettive.', cx + 91.5, ct + 66, 6.6, { font: 'F3', color: '0.900 0.945 0.995' });
+    d.text(T('card.org'), cx + 91.5, ct + 53, 6.5, { color: '0.780 0.870 0.965' });
+    d.text(T('card.motto'), cx + 91.5, ct + 66, 6.6, { font: 'F3', color: '0.900 0.945 0.995' });
     /* titre, badge « membre actif », n° de carte */
     d.text(T('card.title'), cx + cw - 22, ct + 29, 10.8, { bold: true, color: P.white, align: 'right', spacing: 1.0 });
     var invalid = m.card_status === 'invalid';
@@ -1111,7 +1111,7 @@
     d.rect(cx, ct + ch - 30, cw, 2, P.red);
     d.rrectGrad(cx, ct + ch - 28, cw, 28, R, [0.024, 0.141, 0.318], [0.043, 0.298, 0.612]);
     d.rect(cx, ct + ch - 28, cw, 14, '0.043 0.298 0.612');
-    microtext(d, 'FISA · ' + T('card.title') + ' · FONDO INTERNAZIONALE DI SOLIDARIETÀ E AIUTO · ', cx + 150, ct + ch - 19, cw - 300, 4.4, '0.28 0.44 0.66');
+    microtext(d, 'FISA · ' + T('card.title') + ' · ' + T('card.org').toUpperCase() + ' · ', cx + 150, ct + ch - 19, cw - 300, 4.4, '0.28 0.44 0.66');
     d.text(T('card.footer'), cx + 22, ct + ch - 9.5, 8.2, { color: '0.860 0.920 0.990' });
     d.text(validRange, cx + cw - 22, ct + ch - 9.5, 8.2, { bold: true, color: P.white, align: 'right' });
 
@@ -1158,7 +1158,7 @@
     drawLogoMark(d, x + 7, top + 6, 23);
     d.paint(d.rrectPath(x + 7, top + 6, 23, 23, 23 * 0.22), { stroke: P.red, width: 0.5 });
     d.text('FISA', x + 34, top + 15, 9.6, { bold: true, color: P.white, spacing: 0.8 });
-    d.text('Fondo Internazionale di Solidarietà e Aiuto', x + 34.4, top + 21.4, 2.9, { color: '0.800 0.885 0.975' });
+    d.text(T('card.org'), x + 34.4, top + 21.4, fitSize(T('card.org'), 130, 2.9, 2.1, false), { color: '0.800 0.885 0.975' });
     d.text(T('card.title'), x + W - 7, top + 12.5, 4.6, { bold: true, color: P.white, align: 'right', spacing: 0.5 });
     var invalid2 = m.card_status === 'invalid';
     var act = T(invalid2 ? 'card.invalid' : 'card.active').toUpperCase();
