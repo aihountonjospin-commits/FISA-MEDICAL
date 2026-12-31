@@ -652,7 +652,7 @@
     drawLogoMark(d, x + 7, top + 8.5, 26);
     rrectFrame(d, x + 7, top + 8.5, 26, 26, 26 * 0.22, GOLD, 0.5);
     d.text('FISA', x + 39, top + 18, 11.2, { bold: true, color: COL.white, spacing: 1.2 });
-    d.text('Fondo Internazionale di Solidarietà e Aiuto', x + 39.5, top + 24.8, 3.0, { color: GOLD_L });
+    d.text(T('card.org'), x + 39.5, top + 24.8, 3.0, { color: GOLD_L });
     /* titre, badge, n° répété */
     d.text(T('card.title'), x + W - 7, top + 12.5, 4.8, { bold: true, color: GOLD_L, align: 'right', spacing: 0.5 });
     var act = T('card.active').toUpperCase();
@@ -845,8 +845,8 @@
       drawLogoMark(d, cx + 20, ct + 15, 56);
       rrectFrame(d, cx + 20, ct + 15, 56, 56, 56 * 0.22, GOLD, 0.8);
       d.text('FISA', cx + 90, ct + 40, 25, { bold: true, color: COL.white, spacing: 1.8 });
-      d.text('Fondo Internazionale di Solidarietà e Aiuto', cx + 91.5, ct + 54, 6.5, { color: GOLD_L });
-      d.text('La solidarietà che apre nuove prospettive.', cx + 91.5, ct + 67, 6.6, { font: 'F3', color: COL.white });
+      d.text(T('card.org'), cx + 91.5, ct + 54, 6.5, { color: GOLD_L });
+      d.text(T('card.motto'), cx + 91.5, ct + 67, 6.6, { font: 'F3', color: COL.white });
       /* titre + badge + n° de carte */
       d.text(T('card.title'), cx + cw - 22, ct + 30, 10.8, { bold: true, color: GOLD_L, align: 'right', spacing: 1.0 });
       var act = T('card.active').toUpperCase();
