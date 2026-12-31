@@ -1300,9 +1300,20 @@
     d.text(validRange, x + W - 8, top + H - 4.1, 3.5, { bold: true, color: P.white, align: 'right' });
   }
 
-  function cardPremium(member, photoBlob, signatureBlob) {
+  function cardPremium(member, photoBlob, signatureBlob, lang) {
     member = member || {};
-    function T(k, vars) { var s = H.t(k, vars); return s === k ? (H.fallback && H.fallback[k]) || k : s; }
+    /* langue de la carte = langue de la demande (celle du téléphone du postulant) */
+    var wl = String(lang || member.lang || '').toLowerCase();
+    if (!H.LANGS || H.LANGS.indexOf(wl) === -1) wl = '';
+    var dict = null;
+    function T(k, vars) {
+      var s;
+      if (dict) { s = dict[k]; if (s === undefined) s = (H.fallback && H.fallback[k]); }
+      else s = H.t(k, vars);
+      if (s === undefined) s = k;
+      if (vars) s = String(s).replace(/\{(\w+)\}/g, function (m, x) { return (vars[x] !== undefined && vars[x] !== null) ? String(vars[x]) : ''; });
+      return s;
+    }
     var m = {
       first_name: member.first_name || '', last_name: member.last_name || '',
       birth_date: member.birth_date || '', country: member.country || '',
@@ -1319,8 +1330,10 @@
     var validRange = dateDot(m.valid_from) + ' – ' + dateDot(m.valid_until);
     var fullName = ((m.first_name || '') + ' ' + (m.last_name || '')).trim() || '—';
     var verifyUrl = 'https://fisa-medical.vercel.app/#/suivi?ref=' + encodeURIComponent(m.reference || '');
-    return Promise.all([photoToJpeg(photoBlob, 35 / 45), signatureToJpeg(signatureBlob)]).then(function (parts) {
+    var dictP = (wl && wl !== H.locale && H.loadDict) ? H.loadDict(wl).catch(function () { return null; }) : Promise.resolve(null);
+    return Promise.all([photoToJpeg(photoBlob, 35 / 45), signatureToJpeg(signatureBlob), dictP]).then(function (parts) {
       var img = parts[0], sig = parts[1];
+      dict = parts[2];
       var d = createDoc();
       if (img) d.addJpeg('Im1', img.bytes, img.w, img.h);
       if (sig) d.addJpeg('Im2', sig.bytes, sig.w, sig.h);

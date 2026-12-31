@@ -331,6 +331,7 @@
       return pub('track_dossier', { reference: tk2.reference, code: tk2.code }).then(function (r) {
         var d = r.dossier || {}; if (!d.member) throw keyErr('api.cardNotIssued', 404);
         var member = { first_name: d.first_name, last_name: d.last_name, reference: d.reference,
+          lang: d.lang || '',
           birth_date: d.birth_date || '', country: d.country || '',
           phone: d.phone || '', email: d.email || '',
           emergency_name: d.emergency_name || '', emergency_phone: d.emergency_phone || '',
