@@ -1,6 +1,8 @@
 /* FISA — générateur PDF autonome (aucune bibliothèque externe) :
    - FisaPdf.recap(app, docs)  : récapitulatif de demande d'adhésion (A4, Helvetica, WinAnsi)
-   - FisaPdf.card(member, blob): carte de membre (A4, photo JPEG, code-barres Code 39, code de vérification)
+   - FisaPdf.card(member, blob): carte de membre — page 1 aperçu A4 (logo FISA vectoriel, dégradé,
+     photo recadrée, code-barres Code 39, QR de vérification) + page 2 recto/verso au format réel
+     carte bancaire (85,6 × 54 mm) avec traits de coupe.
    Les libellés viennent du dictionnaire courant (H.t). */
 (function () {
   'use strict';
@@ -12,6 +14,12 @@
     'Š': 0x8a, '‹': 0x8b, 'Œ': 0x8c, 'Ž': 0x8e, '‘': 0x91, '’': 0x92, '“': 0x93, '”': 0x94, '•': 0x95,
     '–': 0x96, '—': 0x97, '˜': 0x98, '™': 0x99, 'š': 0x9a, '›': 0x9b, 'œ': 0x9c, 'ž': 0x9e, 'Ÿ': 0x9f, '\u00a0': 0x20
   };
+  /* caractères hors WinAnsi : équivalent simple (roumain ă/ș/ț, polonais, nordiques…) */
+  var ASCII_FALLBACK = {
+    'ł': 'l', 'Ł': 'L', 'đ': 'd', 'Đ': 'D', 'ø': 'o', 'Ø': 'O', 'ß': 'ss',
+    'æ': 'ae', 'Æ': 'AE', 'þ': 'th', 'Þ': 'Th', 'ð': 'd', 'Ð': 'D', 'ħ': 'h', 'Ħ': 'H',
+    'ı': 'i', 'İ': 'I', 'ŋ': 'n', 'Ŋ': 'N', 'ŧ': 't', 'Ŧ': 'T'
+  };
   function winAnsi(str) {
     var s = String(str == null ? '' : str).replace(/[\u202f\u2009\u2007]/g, ' ');
     var out = '';
@@ -22,6 +30,9 @@
       if (code < 128) { out += ch; continue; }
       if (CP[ch] !== undefined) { out += String.fromCharCode(CP[ch]); continue; }
       if (code <= 0xff) { out += String.fromCharCode(code); continue; }
+      if (ASCII_FALLBACK[ch]) { out += ASCII_FALLBACK[ch]; continue; }
+      var base = ch.normalize ? ch.normalize('NFD').replace(/[\u0300-\u036f]/g, '') : '';
+      if (base && /^[\x20-\x7e]+$/.test(base)) { out += base; continue; }
       out += '?';
     }
     return out;
@@ -83,7 +94,9 @@
     var COL = {
       navy: '0.043 0.247 0.435', teal: '0.055 0.541 0.494', ink: '0.043 0.102 0.200',
       muted: '0.357 0.420 0.510', line: '0.890 0.910 0.937', light: '0.961 0.969 0.980',
-      white: '1 1 1', apricot: '0.804 0.894 0.925', soft: '0.957 0.973 0.965'
+      white: '1 1 1', apricot: '0.804 0.894 0.925', soft: '0.957 0.973 0.965',
+      blue: '0.043 0.298 0.612', red: '0.835 0.098 0.169', sky: '0.118 0.471 0.761',
+      ice: '0.820 0.900 0.965'
     };
     var api = {
       COL: COL, pages: pages,
@@ -93,9 +106,12 @@
       rect: function (x, top, w, h, color) { cur.ops.push(color + ' rg ' + x.toFixed(2) + ' ' + api.y(top + h) + ' ' + w.toFixed(2) + ' ' + h.toFixed(2) + ' re f'); },
       /* rectangle aux coins arrondis (rayon r) */
       rrect: function (x, top, w, h, r, color) {
+        cur.ops.push(color + ' rg ' + api.rrectPath(x, top, w, h, r) + ' f');
+      },
+      rrectPath: function (x, top, w, h, r) {
         var k = 0.5523 * r, x0 = x, x1 = x + w, yb = PH - (top + h), yt = PH - top;
         var n = function (v) { return v.toFixed(2); };
-        var s = color + ' rg ';
+        var s = '';
         s += n(x0 + r) + ' ' + n(yb) + ' m ' + n(x1 - r) + ' ' + n(yb) + ' l ';
         s += n(x1 - r + k) + ' ' + n(yb) + ' ' + n(x1) + ' ' + n(yb + r - k) + ' ' + n(x1) + ' ' + n(yb + r) + ' c ';
         s += n(x1) + ' ' + n(yt - r) + ' l ';
@@ -103,16 +119,56 @@
         s += n(x0 + r) + ' ' + n(yt) + ' l ';
         s += n(x0 + r - k) + ' ' + n(yt) + ' ' + n(x0) + ' ' + n(yt - r + k) + ' ' + n(x0) + ' ' + n(yt - r) + ' c ';
         s += n(x0) + ' ' + n(yb + r) + ' l ';
-        s += n(x0) + ' ' + n(yb + r - k) + ' ' + n(x0 + r - k) + ' ' + n(yb) + ' ' + n(x0 + r) + ' ' + n(yb) + ' c f';
+        s += n(x0) + ' ' + n(yb + r - k) + ' ' + n(x0 + r - k) + ' ' + n(yb) + ' ' + n(x0 + r) + ' ' + n(yb) + ' c';
+        return s;
+      },
+      /* rectangle arrondi rempli d'un dégradé vertical c1 (haut) → c2 (bas), couleurs [r,g,b] */
+      rrectGrad: function (x, top, w, h, r, c1, c2) {
+        var steps = 30, s = 'q ' + api.rrectPath(x, top, w, h, r) + ' W n ';
+        for (var i = 0; i < steps; i++) {
+          var t = steps === 1 ? 0 : i / (steps - 1);
+          var col = (c1[0] + (c2[0] - c1[0]) * t).toFixed(3) + ' ' + (c1[1] + (c2[1] - c1[1]) * t).toFixed(3) + ' ' + (c1[2] + (c2[2] - c1[2]) * t).toFixed(3);
+          var y0 = top + h * i / steps, y1 = top + h * (i + 1) / steps;
+          s += col + ' rg ' + x.toFixed(2) + ' ' + api.y(y1) + ' ' + w.toFixed(2) + ' ' + (y1 - y0 + 0.2).toFixed(2) + ' re f ';
+        }
+        cur.ops.push(s + 'Q');
+      },
+      circle: function (cx, top, r, color) {
+        var k = 0.5523 * r, yc = PH - top, n = function (v) { return v.toFixed(2); };
+        var s = color + ' rg ' + n(cx + r) + ' ' + n(yc) + ' m ';
+        s += n(cx + r) + ' ' + n(yc + k) + ' ' + n(cx + k) + ' ' + n(yc + r) + ' ' + n(cx) + ' ' + n(yc + r) + ' c ';
+        s += n(cx - k) + ' ' + n(yc + r) + ' ' + n(cx - r) + ' ' + n(yc + k) + ' ' + n(cx - r) + ' ' + n(yc) + ' c ';
+        s += n(cx - r) + ' ' + n(yc - k) + ' ' + n(cx - k) + ' ' + n(yc - r) + ' ' + n(cx) + ' ' + n(yc - r) + ' c ';
+        s += n(cx + k) + ' ' + n(yc - r) + ' ' + n(cx + r) + ' ' + n(yc - k) + ' ' + n(cx + r) + ' ' + n(yc) + ' c f';
         cur.ops.push(s);
+      },
+      /* trace des opérations de dessin brutes puis applique remplissage et/ou contour */
+      paint: function (ops, opts) {
+        opts = opts || {};
+        var s = 'q ';
+        if (opts.fill) s += opts.fill + ' rg ';
+        if (opts.stroke) s += opts.stroke + ' RG ' + (opts.width || 1).toFixed(2) + ' w ' + (opts.cap === 'round' ? '1 J 1 j ' : '');
+        s += ops;
+        if (opts.fill && opts.stroke) s += ' B';
+        else if (opts.fill) s += ' f';
+        else if (opts.stroke) s += ' S';
+        cur.ops.push(s + ' Q');
       },
       line: function (x1, t1, x2, t2, color, width) { cur.ops.push(color + ' RG ' + (width || 0.6) + ' w ' + x1.toFixed(2) + ' ' + api.y(t1) + ' m ' + x2.toFixed(2) + ' ' + api.y(t2) + ' l S'); },
       text: function (str, x, top, size, opts) {
         opts = opts || {};
-        var bold = !!opts.bold, color = opts.color || COL.ink, align = opts.align || 'left', px = x;
+        var font = opts.font || (opts.bold ? 'F2' : 'F1');
+        var bold = font === 'F2', color = opts.color || COL.ink, align = opts.align || 'left', px = x;
         if (align === 'right') px = x - tw(String(str), size, bold);
         else if (align === 'center') px = x - tw(String(str), size, bold) / 2;
-        cur.ops.push('BT /' + (bold ? 'F2' : 'F1') + ' ' + size.toFixed(2) + ' Tf ' + color + ' rg 1 0 0 1 ' + px.toFixed(2) + ' ' + api.y(top) + ' Tm (' + esc(winAnsi(str)) + ') Tj ET');
+        var sp = opts.spacing ? (' ' + opts.spacing.toFixed(2) + ' Tc') : ' 0 Tc';
+        cur.ops.push('BT /' + font + ' ' + size.toFixed(2) + ' Tf' + sp + ' ' + color + ' rg 1 0 0 1 ' + px.toFixed(2) + ' ' + api.y(top) + ' Tm (' + esc(winAnsi(str)) + ') Tj ET');
+      },
+      textRot: function (str, x, top, size, angleDeg, opts) {
+        opts = opts || {};
+        var font = opts.font || (opts.bold ? 'F2' : 'F1'), color = opts.color || COL.ink;
+        var a = angleDeg * Math.PI / 180, co = Math.cos(a), si = Math.sin(a);
+        cur.ops.push('BT /' + font + ' ' + size.toFixed(2) + ' Tf 0 Tc ' + color + ' rg ' + co.toFixed(4) + ' ' + si.toFixed(4) + ' ' + (-si).toFixed(4) + ' ' + co.toFixed(4) + ' ' + x.toFixed(2) + ' ' + api.y(top) + ' Tm (' + esc(winAnsi(str)) + ') Tj ET');
       },
       image: function (key, x, top, w, h) {
         if (cur.xo.indexOf(key) === -1) cur.xo.push(key);
@@ -122,6 +178,7 @@
         var objects = [], add = function (s) { objects.push(s); return objects.length; };
         var f1 = add('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>');
         var f2 = add('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>');
+        var f3 = add('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Oblique /Encoding /WinAnsiEncoding >>');
         var imgIds = {};
         Object.keys(images).forEach(function (k) {
           var im = images[k];
@@ -134,7 +191,7 @@
           if (p.xo.length) { xo = ' /XObject << ' + p.xo.map(function (k) { return '/' + k + ' ' + imgIds[k] + ' 0 R'; }).join(' ') + ' >>'; }
           var stream = p.ops.join('\n');
           var cId = add('<< /Length ' + stream.length + ' >>\nstream\n' + stream + '\nendstream');
-          pageIds.push(add('<< /Type /Page /Parent ' + pagesId + ' 0 R /MediaBox [0 0 ' + PW + ' ' + PH + '] /Resources << /Font << /F1 ' + f1 + ' 0 R /F2 ' + f2 + ' 0 R >>' + xo + ' >> /Contents ' + cId + ' 0 R >>'));
+          pageIds.push(add('<< /Type /Page /Parent ' + pagesId + ' 0 R /MediaBox [0 0 ' + PW + ' ' + PH + '] /Resources << /Font << /F1 ' + f1 + ' 0 R /F2 ' + f2 + ' 0 R /F3 ' + f3 + ' 0 R >>' + xo + ' >> /Contents ' + cId + ' 0 R >>'));
         });
         objects[pagesId - 1] = '<< /Type /Pages /Kids [' + pageIds.map(function (i) { return i + ' 0 R'; }).join(' ') + '] /Count ' + pageIds.length + ' >>';
         var catalog = add('<< /Type /Catalog /Pages ' + pagesId + ' 0 R >>');
@@ -290,18 +347,189 @@
   }
 
   /* ------------------------------ carte de membre ------------------------------ */
-  function photoToJpeg(blob) {
+  var LOGO_BLUE = '0.043 0.298 0.612', LOGO_RED = '0.835 0.098 0.169', LOGO_SKY = '0.118 0.471 0.761';
+  /* logo officiel FISA (assets/images/fisa-mark.svg) : deux figures formant un cœur + vague bleue */
+  var EMBLEM_PATHS = [
+    { d: 'M70 44 C49 19 12 25 8 52 C5 75 27 92 68 112 C50 92 41 75 45 60 C48 50 58 46 70 44 Z', fill: 'blue' },
+    { d: 'M27 50 C21 62 29 78 54 93', stroke: 'white' },
+    { d: 'M70 44 C91 19 128 25 132 52 C135 75 113 92 68 112 C90 92 100 75 96 60 C93 50 83 46 70 44 Z', fill: 'red' },
+    { d: 'M113 50 C119 62 111 78 86 93', stroke: 'white' },
+    { d: 'M10 120 C42 114 76 121 108 111 C121 107 128 113 132 111 C117 126 95 128 60 128 C38 128 22 125 10 120 Z', fill: 'sky' }
+  ];
+  function svgPathOps(dstr, x, top, k) {
+    var re = /([MLCZ])([^MLCZ]*)/g, m, out = '', cx = 0, cy = 0, sx = 0, sy = 0, mm;
+    function X(v) { return (x + v * k).toFixed(2); }
+    function Y(v) { return (PH - (top + v * k)).toFixed(2); }
+    while ((m = re.exec(dstr))) {
+      var cmd = m[1], nums = (m[2].match(/-?\d+(?:\.\d+)?/g) || []).map(Number), i;
+      if (cmd === 'M') {
+        cx = nums[0]; cy = nums[1]; sx = cx; sy = cy; out += X(cx) + ' ' + Y(cy) + ' m ';
+        for (i = 2; i + 1 < nums.length; i += 2) { cx = nums[i]; cy = nums[i + 1]; out += X(cx) + ' ' + Y(cy) + ' l '; }
+      } else if (cmd === 'L') {
+        for (i = 0; i + 1 < nums.length; i += 2) { cx = nums[i]; cy = nums[i + 1]; out += X(cx) + ' ' + Y(cy) + ' l '; }
+      } else if (cmd === 'C') {
+        for (i = 0; i + 5 < nums.length; i += 6) {
+          out += X(nums[i]) + ' ' + Y(nums[i + 1]) + ' ' + X(nums[i + 2]) + ' ' + Y(nums[i + 3]) + ' ' + X(nums[i + 4]) + ' ' + Y(nums[i + 5]) + ' c ';
+          cx = nums[i + 4]; cy = nums[i + 5];
+        }
+      } else if (cmd === 'Z') { out += 'h '; cx = sx; cy = sy; }
+    }
+    return out;
+  }
+  function drawEmblem(d, x, top, width, palette) {
+    var pal = palette || { blue: LOGO_BLUE, red: LOGO_RED, sky: LOGO_SKY, white: '1 1 1' };
+    var k = width / 140;
+    d.circle(x + 42 * k, top + 20 * k, 11 * k, pal.blue);
+    d.circle(x + 98 * k, top + 20 * k, 11 * k, pal.red);
+    EMBLEM_PATHS.forEach(function (p) {
+      var ops = svgPathOps(p.d, x, top, k);
+      if (p.fill) d.paint(ops, { fill: pal[p.fill] });
+      else d.paint(ops, { stroke: pal.white, width: 4.5 * k, cap: 'round' });
+    });
+  }
+  function drawLogoMark(d, x, top, S, opts) {
+    opts = opts || {};
+    if (opts.bg !== false) d.rrect(x, top, S, S, S * 0.22, opts.bg || '1 1 1');
+    var w = S * 0.82, h = w * 130 / 140;
+    drawEmblem(d, x + (S - w) / 2, top + (S - h) / 2, w);
+  }
+
+  /* ---------------------------- ajustement de texte ---------------------------- */
+  function fitSize(str, maxW, maxSize, minSize, bold) {
+    var size = maxSize;
+    while (size > minSize && tw(String(str), size, bold) > maxW) size -= 0.25;
+    return Math.max(minSize, size);
+  }
+  function fitName(name, maxW, maxSize, minSize) {
+    var s = String(name || '').trim() || '—';
+    if (tw(s, maxSize, true) <= maxW) return { size: maxSize, lines: [s] };
+    var words = s.split(/\s+/);
+    if (words.length > 1) {
+      var best = null;
+      for (var i = 1; i < words.length; i++) {
+        var a = words.slice(0, i).join(' '), b = words.slice(i).join(' ');
+        var sz = Math.min(fitSize(a, maxW, maxSize, minSize, true), fitSize(b, maxW, maxSize, minSize, true));
+        if (!best || sz > best.size) best = { size: sz, lines: [a, b] };
+      }
+      if (best && best.size >= minSize && tw(best.lines[0], best.size, true) <= maxW && tw(best.lines[1], best.size, true) <= maxW) return best;
+    }
+    return { size: fitSize(s, maxW, maxSize, minSize, true), lines: [s] };
+  }
+
+  /* ----------------------------- code QR (v4-L) -----------------------------
+     Encode une URL ASCII courte (≤ 78 octets) : 33 × 33 modules, correction L. */
+  var QR_EXP = null, QR_LOG = null;
+  function qrTables() {
+    if (QR_EXP) return;
+    QR_EXP = new Array(256); QR_LOG = new Array(256);
+    var x = 1, i;
+    for (i = 0; i < 255; i++) { QR_EXP[i] = x; QR_LOG[x] = i; x <<= 1; if (x & 0x100) x ^= 0x11d; }
+    QR_EXP[255] = QR_EXP[0];
+  }
+  function gmul(a, b) { return (a === 0 || b === 0) ? 0 : QR_EXP[(QR_LOG[a] + QR_LOG[b]) % 255]; }
+  function rsEcc(data, n) {
+    var g = [1], i, j;
+    for (i = 0; i < n; i++) {
+      var ng = []; for (j = 0; j <= g.length; j++) ng.push(0);
+      var root = QR_EXP[i];
+      for (j = 0; j < g.length; j++) { ng[j] ^= g[j]; ng[j + 1] ^= gmul(g[j], root); }
+      g = ng;
+    }
+    var res = []; for (i = 0; i < n; i++) res.push(0);
+    data.forEach(function (b) {
+      var factor = b ^ res[0];
+      res.shift(); res.push(0);
+      if (factor !== 0) for (var k = 0; k < n; k++) res[k] ^= gmul(g[k + 1], factor);
+    });
+    return res;
+  }
+  function qrEncode(text) {
+    qrTables();
+    var S = 33, DATA = 80, ECC = 20, CAP = DATA * 8, i, x, y;
+    var bytes = [];
+    for (i = 0; i < text.length; i++) { var c = text.charCodeAt(i); bytes.push(c < 128 ? c : 63); }
+    var bits = [];
+    function put(val, len) { for (var k = len - 1; k >= 0; k--) bits.push((val >>> k) & 1); }
+    put(4, 4); put(bytes.length, 8);
+    bytes.forEach(function (b) { put(b, 8); });
+    for (i = 0; i < 4 && bits.length < CAP; i++) bits.push(0);
+    while (bits.length % 8) bits.push(0);
+    var data = [];
+    for (i = 0; i < bits.length; i += 8) { var v = 0; for (var k = 0; k < 8; k++) v = (v << 1) | bits[i + k]; data.push(v); }
+    var pad = [0xEC, 0x11], pi = 0;
+    while (data.length < DATA) data.push(pad[(pi++) & 1]);
+    var codewords = data.concat(rsEcc(data, ECC));
+    var mat = [], fn = [];
+    for (y = 0; y < S; y++) { mat.push([]); fn.push([]); for (x = 0; x < S; x++) { mat[y].push(false); fn[y].push(false); } }
+    function setf(px, py, val) { if (px < 0 || py < 0 || px >= S || py >= S) return; mat[py][px] = !!val; fn[py][px] = true; }
+    for (i = 0; i < S; i++) { setf(6, i, i % 2 === 0); setf(i, 6, i % 2 === 0); }
+    function finder(cx0, cy0) {
+      for (var dy = -4; dy <= 4; dy++) for (var dx = -4; dx <= 4; dx++) {
+        var dist = Math.max(Math.abs(dx), Math.abs(dy));
+        setf(cx0 + dx, cy0 + dy, dist !== 2 && dist !== 4);
+      }
+    }
+    finder(3, 3); finder(S - 4, 3); finder(3, S - 4);
+    for (var dy = -2; dy <= 2; dy++) for (var dx = -2; dx <= 2; dx++) setf(26 + dx, 26 + dy, Math.max(Math.abs(dx), Math.abs(dy)) !== 1);
+    /* bits de format : niveau L (01), masque 0 */
+    var dataF = (1 << 3) | 0, rem = dataF;
+    for (i = 0; i < 10; i++) rem = (rem << 1) ^ ((rem >>> 9) * 0x537);
+    var fb = ((dataF << 10) | rem) ^ 0x5412;
+    function bit(k) { return ((fb >>> k) & 1) !== 0; }
+    for (i = 0; i <= 5; i++) setf(8, i, bit(i));
+    setf(8, 7, bit(6)); setf(8, 8, bit(7)); setf(7, 8, bit(8));
+    for (i = 9; i < 15; i++) setf(14 - i, 8, bit(i));
+    for (i = 0; i < 8; i++) setf(S - 1 - i, 8, bit(i));
+    for (i = 8; i < 15; i++) setf(8, S - 15 + i, bit(i));
+    setf(8, S - 8, true);
+    /* données en zigzag */
+    var idx = 0, total = codewords.length * 8;
+    for (var right = S - 1; right >= 1; right -= 2) {
+      if (right === 6) right = 5;
+      for (var vert = 0; vert < S; vert++) {
+        for (var j = 0; j < 2; j++) {
+          var px2 = right - j, upward = ((right + 1) & 2) === 0, py2 = upward ? S - 1 - vert : vert;
+          if (!fn[py2][px2] && idx < total) {
+            mat[py2][px2] = ((codewords[idx >>> 3] >>> (7 - (idx & 7))) & 1) !== 0;
+            idx++;
+          }
+        }
+      }
+    }
+    /* masque 0 : (x + y) % 2 == 0 */
+    for (y = 0; y < S; y++) for (x = 0; x < S; x++) if (!fn[y][x] && ((x + y) & 1) === 0) mat[y][x] = !mat[y][x];
+    return mat;
+  }
+  function drawQr(d, text, x, top, size, color) {
+    var mat = qrEncode(text), N = 33, QZ = 4, total = N + QZ * 2, m = size / total;
+    var o = x + QZ * m, ot = top + QZ * m;
+    d.rrect(x, top, size, size, size * 0.06, '1 1 1');
+    for (var r = 0; r < N; r++) {
+      var c = 0;
+      while (c < N) {
+        if (!mat[r][c]) { c++; continue; }
+        var c0 = c; while (c < N && mat[r][c]) c++;
+        d.rect(o + c0 * m, ot + r * m, (c - c0) * m + 0.02, m + 0.02, color);
+      }
+    }
+  }
+
+  /* ------------------------------ photo (recadrée) ------------------------------ */
+  function photoToJpeg(blob, aspect) {
+    aspect = aspect || 0.7576;
     return new Promise(function (resolve) {
       if (!blob || !window.FileReader || !document.createElement) { resolve(null); return; }
       var url = URL.createObjectURL(blob);
       var img = new Image();
       img.onload = function () {
         try {
-          var maxW = 600, scale = Math.min(1, maxW / (img.naturalWidth || maxW));
-          var w = Math.max(1, Math.round((img.naturalWidth || 300) * scale));
-          var h = Math.max(1, Math.round((img.naturalHeight || 400) * scale));
+          var sw = img.naturalWidth || 300, sh = img.naturalHeight || 400;
+          var sx = 0, sy = 0, cw = sw, ch = sh;
+          if (sw / sh > aspect) { cw = sh * aspect; sx = (sw - cw) / 2; }
+          else if (sw / sh < aspect) { ch = sw / aspect; sy = (sh - ch) * 0.35; }
+          var w = 420, h = Math.max(1, Math.round(w / aspect));
           var cv = document.createElement('canvas'); cv.width = w; cv.height = h;
-          cv.getContext('2d').drawImage(img, 0, 0, w, h);
+          cv.getContext('2d').drawImage(img, sx, sy, cw, ch, 0, 0, w, h);
           var data = cv.toDataURL('image/jpeg', 0.86).split(',')[1];
           URL.revokeObjectURL(url);
           resolve({ bytes: b64Bytes(data), w: w, h: h });
@@ -311,11 +539,144 @@
       img.src = url;
     });
   }
+
+  /* ======================= carte au format réel (recto / verso) ======================= */
+  var CARD_W = 242.65, CARD_H = 153.07; /* 85,6 × 54 mm */
+  var GRAD_TOP = [0.043, 0.298, 0.612], GRAD_BOT = [0.086, 0.392, 0.722];
+  function drawRealRecto(d, x, top, m, img, fullName, validRange, T) {
+    var COL = d.COL, W = CARD_W, H = CARD_H, R = 8, bandH = 34;
+    d.rrect(x, top, W, H, R, COL.white);
+    d.rrectGrad(x, top, W, bandH, R, GRAD_TOP, GRAD_BOT);
+    d.rect(x, top + bandH - 12, W, 12, GRAD_BOT.join(' '));
+    d.rect(x, top + bandH, W, 1.8, COL.teal);
+    drawLogoMark(d, x + 6, top + 6, 22);
+    d.text('FISA', x + 32, top + 14.5, 9.4, { bold: true, color: COL.white, spacing: 0.6 });
+    d.text('Fondo Internazionale di Solidarietà e Aiuto', x + 32.4, top + 21, 2.8, { color: COL.apricot });
+    d.text(T('card.title'), x + W - 6, top + 13.5, 4.5, { bold: true, color: COL.apricot, align: 'right', spacing: 0.3 });
+    var act = T('card.active').toUpperCase();
+    var aw = tw(act, 3.4, true) + 8;
+    d.rrect(x + W - 6 - aw, top + 17.5, aw, 7.6, 3.8, COL.teal);
+    d.text(act, x + W - 6 - aw / 2, top + 22.7, 3.4, { bold: true, color: COL.white, align: 'center' });
+
+    /* photo + code-barres */
+    var px = x + 7, pt = top + 42, pw = 40, ph = 52.8;
+    if (img) d.image('Im1', px, pt, pw, ph);
+    else {
+      d.rrect(px, pt, pw, ph, 3, '0.870 0.900 0.930');
+      var ini = ((m.first_name || ' ').charAt(0) + (m.last_name || ' ').charAt(0)).toUpperCase().trim() || 'FISA';
+      d.text(ini, px + pw / 2, pt + ph / 2 + 3, 9, { bold: true, color: COL.muted, align: 'center' });
+    }
+    d.line(px, pt, px + pw, pt, COL.line, 0.5); d.line(px, pt + ph, px + pw, pt + ph, COL.line, 0.5);
+    d.line(px, pt, px, pt + ph, COL.line, 0.5); d.line(px + pw, pt, px + pw, pt + ph, COL.line, 0.5);
+    drawBarcode(d, m.member_no + '-' + m.code, px, pt + ph + 4, pw, 8.5, COL.ink);
+    d.text(m.code || '—', px + pw / 2, pt + ph + 17.5, 3.2, { color: COL.muted, align: 'center' });
+
+    /* bloc titulaire */
+    var rx = x + 53, right = x + W - 6, maxW = right - rx;
+    d.text(T('card.holder').toUpperCase(), rx, top + 43, 3.4, { bold: true, color: COL.teal, spacing: 0.3 });
+    var nm = fitName(fullName, maxW, 8.6, 5);
+    var ny = top + 51;
+    nm.lines.forEach(function (ln, i) { d.text(ln, rx, ny + i * (nm.size + 1.6), nm.size, { bold: true, color: COL.ink }); });
+    var subY = ny + (nm.lines.length - 1) * (nm.size + 1.6) + 5.5;
+    var metaBits = [];
+    if (m.birth_date) metaBits.push(T('card.birth') + ' ' + dateShort(m.birth_date));
+    if (m.country) metaBits.push(T('card.country') + ' ' + m.country);
+    var meta = metaBits.join('  ·  ');
+    if (meta) d.text(meta, rx, subY, fitSize(meta, maxW, 3.7, 2.5, false), { color: COL.muted });
+    var divY = subY + 4.5;
+    d.line(rx, divY, right, divY, COL.line, 0.5);
+    var r1l = divY + 8, r1v = r1l + 6.2, r2l = r1v + 8, r2v = r2l + 6.2;
+    var c1 = rx, c2 = rx + 64, c3 = rx + 121;
+    function f(lbl, val, fx, lY, vY, size) {
+      d.text(lbl, fx, lY, 3.2, { color: COL.muted });
+      d.text(val, fx, vY, size, { bold: true, color: COL.ink });
+    }
+    f(T('member.no'), m.member_no || '—', c1, r1l, r1v, 6.2);
+    f(T('member.code'), m.code || '—', c2, r1l, r1v, 5.8);
+    f(T('card.ref'), m.reference || '—', c3, r1l, r1v, 5.2);
+    f(T('member.issued'), dateShort(m.issued_at), c1, r2l, r2v, 5.4);
+    f(T('member.valid'), validRange, c2, r2l, r2v, 5.4);
+    /* mention légale */
+    wrap(T('card.legal'), 3.1, false, maxW).forEach(function (ln, i) { d.text(ln, rx, r2v + 7 + i * 3.9, 3.1, { color: COL.muted }); });
+
+    /* bandeau inférieur */
+    d.rrect(x, top + H - 13, W, 13, R, COL.navy);
+    d.rect(x, top + H - 13, W, 7, COL.navy);
+    d.text(T('card.footer'), x + 7, top + H - 4.6, 3.4, { color: COL.apricot });
+    d.text(validRange, x + W - 7, top + H - 4.6, 3.4, { bold: true, color: COL.white, align: 'right' });
+  }
+  function drawRealVerso(d, x, top, m, fullName, validRange, T, verifyUrl) {
+    var COL = d.COL, W = CARD_W, H = CARD_H, R = 8;
+    d.rrect(x, top, W, H, R, COL.white);
+    d.rrectGrad(x, top, W, 20, R, GRAD_TOP, GRAD_BOT);
+    d.rect(x, top + 8, W, 12, GRAD_BOT.join(' '));
+    d.rect(x, top + 20, W, 1.4, COL.teal);
+    drawLogoMark(d, x + 5, top + 3.5, 13);
+    d.text('FISA', x + 21, top + 12, 6.4, { bold: true, color: COL.white, spacing: 0.5 });
+    d.text(T('card.back.title'), x + W - 6, top + 12, 4.4, { bold: true, color: COL.apricot, align: 'right', spacing: 0.4 });
+
+    var lx = x + 7, lw = 150;
+    function block(title, y, items) {
+      d.text(title.toUpperCase(), lx, y, 3.4, { bold: true, color: COL.teal, spacing: 0.3 });
+      var yy = y + 5.6;
+      items.forEach(function (it) {
+        if (!it || !it.t) return;
+        var s = fitSize(String(it.t), lw, it.size, 2.4, !!it.bold);
+        d.text(String(it.t), lx, yy, s, { color: it.color || COL.ink, bold: !!it.bold });
+        yy += Math.max(s * 1.22, 4.3);
+      });
+      return yy + 2.6;
+    }
+    var y = top + 30;
+    y = block(T('card.back.emergency'), y, [
+      { t: m.emergency_name || '—', size: 4.8, bold: true },
+      { t: m.emergency_phone || '—', size: 4.4 }
+    ]);
+    y = block(T('card.back.holderContact'), y, [
+      { t: m.phone || '—', size: 4.0 },
+      { t: m.email || '—', size: 3.8 }
+    ]);
+    y = block(T('card.back.assistance'), y, [
+      { t: 'contact@fisa-assistance.eu', size: 4.0 },
+      { t: 'fisa-medical.vercel.app', size: 4.0 }
+    ]);
+    block(T('card.back.conditions'), y, [
+      { t: '• ' + T('card.back.cond1'), size: 3.1, color: COL.muted },
+      { t: '• ' + T('card.back.cond2'), size: 3.1, color: COL.muted },
+      { t: '• ' + T('card.back.cond3'), size: 3.1, color: COL.muted }
+    ]);
+
+    /* QR de vérification */
+    var qs = 42, qx = x + W - 7 - qs, qt = top + 30;
+    drawQr(d, verifyUrl, qx, qt, qs, COL.ink);
+    d.text(T('card.scan'), qx + qs / 2, qt + qs + 5.2, 3.2, { color: COL.muted, align: 'center' });
+    d.text(T('card.back.verify'), qx + qs / 2, qt + qs + 11, 3.4, { bold: true, color: COL.teal, align: 'center', spacing: 0.3 });
+    d.text(m.member_no || '—', qx + qs / 2, qt + qs + 17.6, 4.6, { bold: true, color: COL.ink, align: 'center' });
+    d.text(m.code || '—', qx + qs / 2, qt + qs + 23.4, 4.2, { color: COL.ink, align: 'center' });
+
+    /* bandeau inférieur */
+    d.rrect(x, top + H - 11, W, 11, R, COL.navy);
+    d.rect(x, top + H - 11, W, 6, COL.navy);
+    d.text('FISA · fisa-medical.vercel.app', x + 7, top + H - 3.8, 3.2, { color: COL.apricot });
+    d.text(validRange, x + W - 7, top + H - 3.8, 3.4, { bold: true, color: COL.white, align: 'right' });
+  }
+  function cropMarks(d, x, top, w, h, len, col) {
+    [[x, top], [x + w, top], [x, top + h], [x + w, top + h]].forEach(function (p) {
+      var px = p[0], py = p[1];
+      d.line(px - len, py, px - 1, py, col, 0.4); d.line(px + 1, py, px + len, py, col, 0.4);
+      d.line(px, py - len, px, py - 1, col, 0.4); d.line(px, py + 1, px, py + len, col, 0.4);
+    });
+  }
+
   function card(member, photoBlob) {
     member = member || {};
+    function T(k, vars) { var s = H.t(k, vars); return s === k ? (H.fallback && H.fallback[k]) || k : s; }
     /* accepte les deux conventions de champs (espace membre ou fiche admin) */
     var m = {
       first_name: member.first_name || '', last_name: member.last_name || '',
+      birth_date: member.birth_date || '', country: member.country || '',
+      phone: member.phone || member.telephone || '', email: member.email || '',
+      emergency_name: member.emergency_name || '', emergency_phone: member.emergency_phone || '',
       reference: member.reference || '',
       member_no: member.member_no || member.memberNo || '',
       code: member.code || member.member_code || '',
@@ -324,79 +685,107 @@
       valid_until: member.valid_until || member.member_valid_until || ''
     };
     var validRange = dateShort(m.valid_from) + ' – ' + dateShort(m.valid_until);
-    return photoToJpeg(photoBlob).then(function (img) {
+    var fullName = ((m.first_name || '') + ' ' + (m.last_name || '')).trim() || '—';
+    var verifyUrl = 'https://fisa-medical.vercel.app/#/suivi?ref=' + encodeURIComponent(m.reference || '');
+    var metaBits = [];
+    if (m.birth_date) metaBits.push(T('card.birth') + ' ' + dateShort(m.birth_date));
+    if (m.country) metaBits.push(T('card.country') + ' ' + m.country);
+    return photoToJpeg(photoBlob, 100 / 132).then(function (img) {
       var d = createDoc(), COL = d.COL;
-      function T(k, vars) { var s = H.t(k, vars); return s === k ? (H.fallback && H.fallback[k]) || k : s; }
+
+      /* ============================ page 1 : aperçu A4 ============================ */
       d.newPage();
-      var cx = 40, ct = 240, cw = 515, ch = 326, bandH = 74;
-      /* ombre discrète + carte blanche arrondie */
-      d.rrect(cx + 3, ct + 4, cw, ch, 18, '0.85 0.89 0.93');
-      d.rrect(cx, ct, cw, ch, 18, COL.white);
-      /* léger motif de fond (bandes verticales très claires à droite) */
-      d.rrect(cx + cw - 128, ct + bandH + 14, 116, ch - bandH - 28, 14, '0.965 0.98 0.985');
-      /* bandeau supérieur bleu nuit (coins hauts arrondis) + liseré vert d'eau */
-      d.rrect(cx, ct, cw, bandH, 18, COL.navy);
-      d.rect(cx, ct + bandH - 16, cw, 16, COL.navy);
-      d.rect(cx, ct + bandH, cw, 5, COL.teal);
-      /* emblème (croix) + FISA + sous-titre */
-      d.rect(cx + 26, ct + 15, 10, 42, COL.white);
-      d.rect(cx + 10, ct + 31, 42, 10, COL.white);
-      d.text('FISA', cx + 62, ct + 45, 26, { bold: true, color: COL.white });
-      d.text('Fondo Internazionale di Solidarietà e Aiuto', cx + 64, ct + 59, 6.8, { color: COL.apricot });
+      var cx = 40, ct = 232, cw = 515, ch = 326, bandH = 82, R = 16;
+      d.rrect(cx + 3, ct + 4, cw, ch, R, '0.855 0.890 0.935');
+      d.rrect(cx, ct, cw, ch, R, COL.white);
+      /* filigrane institutionnel très clair */
+      drawEmblem(d, cx + cw - 250, ct + 142, 235, { blue: '0.945 0.959 0.978', red: '0.982 0.950 0.953', sky: '0.950 0.966 0.981', white: '1 1 1' });
+      d.textRot('FISA', cx + 176, ct + 300, 30, 34, { bold: true, color: '0.955 0.968 0.982' });
+      /* bandeau supérieur dégradé + liseré vert d'eau */
+      d.rrectGrad(cx, ct, cw, bandH, R, GRAD_TOP, GRAD_BOT);
+      d.rect(cx, ct + bandH - 16, cw, 16, GRAD_BOT.join(' '));
+      d.rect(cx, ct + bandH, cw, 3.5, COL.teal);
+      /* logo officiel FISA + wordmark + devise */
+      drawLogoMark(d, cx + 18, ct + 13, 54);
+      d.text('FISA', cx + 82, ct + 36, 23, { bold: true, color: COL.white, spacing: 1.2 });
+      d.text('Fondo Internazionale di Solidarietà e Aiuto', cx + 83, ct + 49, 6.2, { color: COL.apricot });
+      d.text('La solidarietà che apre nuove prospettive.', cx + 83, ct + 61, 6.4, { font: 'F3', color: COL.ice });
       /* titre + badge « Membre actif » */
-      d.text(T('card.title'), cx + cw - 22, ct + 28, 10.5, { bold: true, color: COL.apricot, align: 'right' });
+      d.text(T('card.title'), cx + cw - 18, ct + 27, 10.5, { bold: true, color: COL.apricot, align: 'right', spacing: 0.4 });
       var act = T('card.active').toUpperCase();
       var aw = tw(act, 7.2, true) + 20;
-      d.rrect(cx + cw - 22 - aw, ct + 40, aw, 17, 8.5, COL.teal);
-      d.text(act, cx + cw - 22 - aw / 2, ct + 51.5, 7.2, { bold: true, color: COL.white, align: 'center' });
+      d.rrect(cx + cw - 18 - aw, ct + 39, aw, 17, 8.5, COL.teal);
+      d.text(act, cx + cw - 18 - aw / 2, ct + 50.5, 7.2, { bold: true, color: COL.white, align: 'center' });
 
-      /* photo (encadrée) */
-      var px = cx + 22, pt = ct + 98, pw = 112, ph = 146;
+      /* photo recadrée (proportion conservée) + code-barres */
+      var px = cx + 20, pt = ct + 102, pw = 100, ph = 132;
+      d.rect(px + 2.5, pt + 3, pw, ph, '0.880 0.910 0.940');
       if (img) { d.addJpeg('Im1', img.bytes, img.w, img.h); d.image('Im1', px, pt, pw, ph); }
       else {
-        d.rrect(px, pt, pw, ph, 10, '0.85 0.89 0.93');
+        d.rrect(px, pt, pw, ph, 6, '0.870 0.900 0.930');
         var ini = ((m.first_name || ' ').charAt(0) + (m.last_name || ' ').charAt(0)).toUpperCase().trim() || 'FISA';
         d.text(ini, px + pw / 2, pt + ph / 2 + 8, 26, { bold: true, color: COL.muted, align: 'center' });
       }
-      d.line(px, pt, px + pw, pt, COL.line, 1); d.line(px, pt + ph, px + pw, pt + ph, COL.line, 1);
-      d.line(px, pt, px, pt + ph, COL.line, 1); d.line(px + pw, pt, px + pw, pt + ph, COL.line, 1);
-      /* code-barres sous la photo */
-      drawBarcode(d, m.member_no + '-' + m.code, px, pt + ph + 11, pw, 24, COL.ink);
-      d.text(m.code || '—', px + pw / 2, pt + ph + 48, 6.8, { color: COL.muted, align: 'center' });
+      d.line(px, pt, px + pw, pt, COL.line, 0.8); d.line(px, pt + ph, px + pw, pt + ph, COL.line, 0.8);
+      d.line(px, pt, px, pt + ph, COL.line, 0.8); d.line(px + pw, pt, px + pw, pt + ph, COL.line, 0.8);
+      drawBarcode(d, m.member_no + '-' + m.code, px, pt + ph + 10, pw, 21, COL.ink);
+      d.text(m.code || '—', px + pw / 2, pt + ph + 42, 6.6, { color: COL.muted, align: 'center' });
 
-      /* bloc titulaire + informations */
-      var rx = cx + 152, c2 = rx + 186;
-      d.text(T('card.holder').toUpperCase(), rx, ct + 108, 7.2, { bold: true, color: COL.teal });
-      var fullName = ((m.first_name || '') + ' ' + (m.last_name || '')).trim() || '—';
-      d.text(fullName, rx, ct + 127, 16.5, { bold: true, color: COL.ink });
-      if (m.reference) d.text(m.reference, rx, ct + 141, 8, { color: COL.muted });
-      d.line(rx, ct + 150, cx + cw - 24, ct + 150, COL.line, 0.8);
-      /* ligne 1 : n° membre | référence de vérification */
-      d.text(T('member.no'), rx, ct + 170, 8.2, { color: COL.muted });
-      d.text(m.member_no || '—', rx, ct + 186, 13, { bold: true, color: COL.ink });
-      d.text(T('member.code'), c2, ct + 170, 8.2, { color: COL.muted });
-      d.text(m.code || '—', c2, ct + 186, 12.5, { bold: true, color: COL.ink });
-      /* ligne 2 : date d'émission | validité */
-      d.text(T('member.issued'), rx, ct + 212, 8.2, { color: COL.muted });
-      d.text(dateShort(m.issued_at), rx, ct + 228, 11.5, { bold: true, color: COL.ink });
-      d.text(T('member.valid'), c2, ct + 212, 8.2, { color: COL.muted });
-      d.text(validRange, c2, ct + 228, 11.5, { bold: true, color: COL.ink });
-      /* mention zone */
-      d.text(T('card.footer'), rx, ct + 262, 7.8, { color: COL.muted });
+      /* bloc titulaire */
+      var rx = cx + 140, right = cx + cw - 18, maxW = right - rx;
+      d.text(T('card.holder').toUpperCase(), rx, ct + 102, 7.2, { bold: true, color: COL.teal, spacing: 0.6 });
+      var nm = fitName(fullName, maxW, 15.5, 9.5);
+      var ny = ct + 119;
+      nm.lines.forEach(function (ln, i) { d.text(ln, rx, ny + i * (nm.size + 3), nm.size, { bold: true, color: COL.ink }); });
+      var subY = ny + (nm.lines.length - 1) * (nm.size + 3) + 14;
+      if (metaBits.length) d.text(metaBits.join('   ·   '), rx, subY, 8, { color: COL.muted });
+      var divY = subY + 9;
+      d.line(rx, divY, right, divY, COL.line, 0.8);
 
-      /* bandeau inférieur (coins bas arrondis) */
-      d.rrect(cx, ct + ch - 28, cw, 28, 18, COL.navy);
-      d.rect(cx, ct + ch - 28, cw, 10, COL.navy);
-      d.text(T('card.footer'), cx + 22, ct + ch - 10, 8, { color: COL.apricot });
-      d.text(validRange, cx + cw - 22, ct + ch - 10, 8, { bold: true, color: COL.white, align: 'right' });
+      /* grille d'informations */
+      var r1l = divY + 17, r1v = r1l + 15, r2l = r1v + 19, r2v = r2l + 15;
+      var c1 = rx, c2 = rx + 118, c3 = rx + 232;
+      function field(lbl, val, fx, lY, vY, size) {
+        d.text(lbl, fx, lY, 7.9, { color: COL.muted });
+        d.text(val, fx, vY, size, { bold: true, color: COL.ink });
+      }
+      field(T('member.no'), m.member_no || '—', c1, r1l, r1v, 12.5);
+      field(T('member.code'), m.code || '—', c2, r1l, r1v, 12);
+      field(T('card.ref'), m.reference || '—', c3, r1l, r1v, 11);
+      field(T('member.issued'), dateShort(m.issued_at), c1, r2l, r2v, 11);
+      field(T('member.valid'), validRange, c2, r2l, r2v, 11);
+
+      /* QR de vérification + mention légale */
+      var qs = 42, qx = right - qs, qt = ct + ch - 30 - qs - 6;
+      d.text(T('card.scan'), right, qt - 5, 6.2, { color: COL.muted, align: 'right' });
+      drawQr(d, verifyUrl, qx, qt, qs, COL.ink);
+      wrap(T('card.legal'), 7.2, false, maxW - qs - 14).forEach(function (ln, i) { d.text(ln, rx, r2v + 20 + i * 10, 7.2, { color: COL.muted }); });
+
+      /* bandeau inférieur */
+      d.rrect(cx, ct + ch - 28, cw, 28, R, COL.navy);
+      d.rect(cx, ct + ch - 28, cw, 14, COL.navy);
+      d.text(T('card.footer'), cx + 20, ct + ch - 10, 8, { color: COL.apricot });
+      d.text(validRange, cx + cw - 20, ct + ch - 10, 8, { bold: true, color: COL.white, align: 'right' });
 
       /* mentions sous la carte */
-      d.text(T('card.note'), PW / 2, ct + ch + 36, 9, { color: COL.muted, align: 'center' });
-      d.text('N° ' + (m.member_no || '—') + '  ·  ' + (m.code || '—'), PW / 2, ct + ch + 52, 8, { color: COL.muted, align: 'center' });
+      d.text(T('card.note'), PW / 2, ct + ch + 26, 8.6, { color: COL.muted, align: 'center' });
+      d.text('N° ' + (m.member_no || '—') + '  ·  ' + (m.code || '—'), PW / 2, ct + ch + 40, 7.8, { color: COL.muted, align: 'center' });
+
+      /* ==================== page 2 : format réel (85,6 × 54 mm) ==================== */
+      d.newPage();
+      var X = (PW - CARD_W) / 2, rTop = 96, vTop = 302;
+      d.text(T('card.print'), PW / 2, 56, 8.6, { color: COL.ink, align: 'center' });
+      d.text('FISA · ' + (m.member_no || '—') + ' · ' + fullName, PW / 2, 70, 7.6, { color: COL.muted, align: 'center' });
+      d.text(T('card.recto'), X, rTop - 8, 7.4, { bold: true, color: COL.muted, spacing: 0.8 });
+      d.text(T('card.verso'), X, vTop - 8, 7.4, { bold: true, color: COL.muted, spacing: 0.8 });
+      drawRealRecto(d, X, rTop, m, img, fullName, validRange, T);
+      drawRealVerso(d, X, vTop, m, fullName, validRange, T, verifyUrl);
+      cropMarks(d, X, rTop, CARD_W, CARD_H, 8, COL.muted);
+      cropMarks(d, X, vTop, CARD_W, CARD_H, 8, COL.muted);
 
       return { blob: new Blob([d.build()], { type: 'application/pdf' }), filename: 'carte-membre-' + (m.member_no || 'fisa') + '.pdf' };
     });
   }
 
-  H.FisaPdf = { recap: recap, card: card };
+  H.FisaPdf = { recap: recap, card: card, _qr: qrEncode };
 })();

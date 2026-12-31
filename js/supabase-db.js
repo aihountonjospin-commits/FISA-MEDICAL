@@ -231,7 +231,11 @@
       var tk2 = readTrack(); if (!tk2) return Promise.reject(keyErr('api.trackExpired', 401));
       return pub('track_dossier', { reference: tk2.reference, code: tk2.code }).then(function (r) {
         var d = r.dossier || {}; if (!d.member) throw keyErr('api.cardNotIssued', 404);
-        var member = { first_name: d.first_name, last_name: d.last_name, reference: d.reference, member_no: d.member.member_no, code: d.member.code, issued_at: d.member.issued_at, valid_from: d.member.valid_from, valid_until: d.member.valid_until };
+        var member = { first_name: d.first_name, last_name: d.last_name, reference: d.reference,
+          birth_date: d.birth_date || '', country: d.country || '',
+          phone: d.phone || '', email: d.email || '',
+          emergency_name: d.emergency_name || '', emergency_phone: d.emergency_phone || '',
+          member_no: d.member.member_no, code: d.member.code, issued_at: d.member.issued_at, valid_from: d.member.valid_from, valid_until: d.member.valid_until };
         return pub('track_photo', { reference: tk2.reference, code: tk2.code }).then(function (p) { return storageBlob(p.path).catch(function () { return null; }); }, function () { return null; })
           .then(function (photoBlob) { return H.FisaPdf.card(member, photoBlob); });
       });

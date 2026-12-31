@@ -67,6 +67,12 @@
     try { window.scrollTo(0, 0); } catch (e) { /* ignore */ }
   }
   function onHash() { setView(viewFromHash()); }
+  /* référence transmise par le QR code de la carte (#/suivi?ref=FISA-XXXXXX) */
+  function hashRef() {
+    var m = /[?&]ref=([^&]+)/.exec(String(location.hash || ''));
+    if (!m) return '';
+    try { return decodeURIComponent(m[1]); } catch (e) { return m[1]; }
+  }
 
   /* ===================== CONTENU + PARTENAIRES ===================== */
   function feeString() {
@@ -354,6 +360,8 @@
     try { window.scrollTo(0, 0); } catch (e) { /* ignore */ }
   }
   function loadDossier() {
+    var ref0 = hashRef();
+    if (ref0) { var ri = byId('refInput'); if (ri && !ri.value) ri.value = ref0; }
     return H.api('/api/tracking/dossier').then(function (r) {
       if (r.dossier) renderDossier(r.dossier); else showAccessCard();
     }, function () { showAccessCard(); });
