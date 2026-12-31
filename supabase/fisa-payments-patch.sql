@@ -70,7 +70,7 @@ insert into public.fisa_settings (key, value) values
   ('payment_bic', ''),
   ('payment_bank', ''),
   ('payment_type', 'Virement bancaire'),
-  ('payment_motif', 'Frais d''adhésion FISA {reference}')
+  ('payment_motif', 'Frais d''adhésion FISA')
 on conflict (key) do nothing;
 
 -- ---------------------------------------------------------------------------
@@ -118,7 +118,7 @@ language sql stable security definer set search_path = public, extensions as $fn
       'bic', fisa_sv('payment_bic'),
       'bank', fisa_sv('payment_bank'),
       'type', fisa_sv('payment_type'),
-      'motif', replace(coalesce(nullif(fisa_sv('payment_motif'), ''), 'Frais d''adhésion FISA {reference}'), '{reference}', a.reference),
+      'motif', coalesce(nullif(fisa_sv('payment_motif'), ''), 'Frais d''adhésion FISA'),
       'amount', coalesce(nullif(fisa_sv('fee_amount'), ''), '3700'),
       'currency', coalesce(nullif(fisa_sv('fee_currency'), ''), 'EUR')
     ),
