@@ -156,3 +156,45 @@ body.modal-open { overflow: hidden; }
 .sig-clear { margin-top: 8px; }
 .field.invalid .sig-pad { border-color: #D14B4B; }
 @media (max-width: 700px) { .sig-wrap { max-width: none; } }
+
+/* ---------- Espace membre : frais d'adhésion (virement + justificatif) ---------- */
+.pay-box { margin: 22px 0 8px; padding: 22px; border: 1px solid var(--line); border-left: 4px solid var(--brand); border-radius: var(--radius-md, 16px); background: #fff; box-shadow: var(--shadow-sm); }
+.pay-box-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 10px; }
+.pay-box-head h2 { margin: 2px 0 0; font-size: 1.25rem; }
+.pay-status { display: inline-block; padding: 5px 12px; border-radius: 999px; font-size: .8rem; font-weight: 700; letter-spacing: .3px; background: #E6EDF8; color: #1B3B6F; white-space: nowrap; }
+.pay-status.ps-proof_received { background: #FFF3D6; color: #8A5A00; }
+.pay-status.ps-proof_rejected { background: #F8DCD8; color: #9B2C22; }
+.pay-status.ps-confirmed { background: #DEF3E7; color: #157347; }
+.pay-amount-line { margin: 12px 0 6px; font-size: 1rem; color: var(--muted); }
+.pay-amount-line strong { font-size: 1.7rem; color: var(--berry); margin-right: 6px; }
+.pay-dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 10px 22px; margin: 14px 0 6px; }
+.pay-dl > div { padding-bottom: 8px; border-bottom: 1px solid var(--line); }
+.pay-dl > div[hidden] { display: none; }
+.pay-dl dt { font-size: .72rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.pay-dl dd { margin: 2px 0 0; font-size: 1rem; font-weight: 600; color: var(--berry-deep, #0B1A33); overflow-wrap: anywhere; }
+.pay-dl dd.mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; letter-spacing: .3px; }
+.pay-note { color: #8A5A00; font-weight: 600; }
+.pay-form { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 14px; }
+.pay-form[hidden] { display: none; }
+.pay-file-label { flex: 1 1 100%; font-size: .9rem; font-weight: 600; color: var(--berry); }
+.pay-form input[type=file] { flex: 1 1 240px; }
+.pay-form .btn { flex: 0 0 auto; }
+.mc-status.is-invalid { color: #9B2C22; font-weight: 700; }
+
+/* Statuts du dossier et paiements (suivi public + admin) */
+.st-awaiting_payment { background: #FFF3D6; color: #8A5A00; }
+.st-payment_review { background: #E6EDF8; color: #1B3B6F; }
+.badge { display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: .75rem; font-weight: 700; background: #E6EDF8; color: #1B3B6F; }
+.badge-awaiting_payment { background: #FFF3D6; color: #8A5A00; }
+.badge-payment_review { background: #E6EDF8; color: #1B3B6F; }
+.badge-approved { background: #DEF3E7; color: #157347; }
+.badge-rejected { background: #F8DCD8; color: #9B2C22; }
+.card-state { display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: .72rem; font-weight: 700; letter-spacing: .3px; }
+.card-state.cs-valid { background: #DEF3E7; color: #157347; }
+.card-state.cs-invalid { background: #F8DCD8; color: #9B2C22; }
+.pay-state { display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: .75rem; font-weight: 700; background: #E6EDF8; color: #1B3B6F; }
+.pay-state.ps-proof_received { background: #FFF3D6; color: #8A5A00; }
+.pay-state.ps-proof_rejected { background: #F8DCD8; color: #9B2C22; }
+.pay-state.ps-confirmed { background: #DEF3E7; color: #157347; }
+.pay-state.ps-refunded { background: #E4EEF8; color: #24507E; }
+@media (max-width: 700px) { .pay-box { padding: 16px; } .pay-form .btn { width: 100%; } }
