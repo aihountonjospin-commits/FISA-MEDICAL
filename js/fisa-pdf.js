@@ -278,8 +278,10 @@
       if (first) {
         d.rect(0, 0, PW, 92, COL.navy);
         d.rect(0, 92, PW, 4, COL.teal);
-        d.text('FISA', PM, 44, 26, { bold: true, color: COL.white });
-        d.text(T('pdfR.portal'), PM, 62, 9.6, { color: COL.apricot });
+        /* logo officiel FISA (emblème dans une tuile blanche) */
+        drawLogoMark(d, PM, 18, 56);
+        d.text('FISA', PM + 70, 46, 25, { bold: true, color: COL.white });
+        d.text(T('pdfR.portal'), PM + 72, 63, 9.6, { color: COL.apricot });
         d.text(T('pdfR.ref'), PW - PM, 30, 7.2, { bold: true, color: COL.apricot, align: 'right' });
         d.text(app.reference || '—', PW - PM, 46, 12.5, { bold: true, color: COL.white, align: 'right' });
         d.text(T('pdfR.deposited', { date: dateLong(app.created_at) }), PW - PM, 62, 8.8, { color: COL.apricot, align: 'right' });
@@ -298,12 +300,14 @@
     }
     function row(label, value) {
       var size = 9.6, val = (value === undefined || value === null || String(value).trim() === '') ? '—' : String(value);
-      var lines = wrap(val, size, false, PW - 2 * PM - 150);
-      ensure(Math.max(18, lines.length * 12 + 6));
-      d.text(label, PM, y, 8.4, { bold: true, color: COL.muted });
-      var ly = y;
-      lines.forEach(function (l) { d.text(l, PM + 150, ly, size, { color: COL.ink }); ly += 12; });
-      y = ly + 3.4;
+      var vx = PM + 160, vmaxW = PW - PM - vx;
+      var labLines = wrap(String(label == null ? '' : label), 8.2, true, 148);
+      var lines = wrap(val, size, false, vmaxW);
+      var count = Math.max(labLines.length, lines.length);
+      ensure(Math.max(18, count * 12 + 6));
+      labLines.forEach(function (l, i) { d.text(l, PM, y + i * 11.4, 8.2, { bold: true, color: COL.muted }); });
+      lines.forEach(function (l, i) { d.text(l, vx, y + i * 12, size, { color: COL.ink }); });
+      y += Math.max(labLines.length * 11.4, lines.length * 12) + 3.4;
       d.line(PM, y - 6.2, PW - PM, y - 6.2, '0.93 0.94 0.96', 0.45);
     }
 
