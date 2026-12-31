@@ -171,6 +171,8 @@
   "card.issuer": "Autorità emittente",
   "card.issuer_value": "FISA — Ufficio adesioni",
   "card.back.lost": "In caso di smarrimento, restituire la tessera a FISA — contact@fisa-assistance.eu",
+  "card.org": "Fondo Internazionale di Solidarietà e Aiuto",
+  "card.motto": "La solidarietà che apre nuove prospettive.",
   "status.awaiting_payment": "Pagamento delle quote in attesa",
   "status.payment_review": "Pagamento in verifica",
   "statusDesc.awaiting_payment": "La sua domanda è stata accettata. Per confermare l'adesione, paghi la quota associativa tramite bonifico seguendo le istruzioni qui sotto, poi carichi la prova di pagamento.",

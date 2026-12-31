@@ -171,6 +171,8 @@
   "card.issuer": "Autoritate emitentă",
   "card.issuer_value": "FISA — Serviciul de aderare",
   "card.back.lost": "În caz de pierdere, returnați acest card la FISA — contact@fisa-assistance.eu",
+  "card.org": "Fondul Internațional de Solidaritate și Ajutor",
+  "card.motto": "Solidaritatea care deschide noi perspective.",
   "status.awaiting_payment": "Plata taxelor în așteptare",
   "status.payment_review": "Plată în verificare",
   "statusDesc.awaiting_payment": "Cererea dumneavoastră a fost acceptată. Pentru a confirma aderarea, achitați taxa de aderare prin transfer bancar urmând instrucțiunile de mai jos, apoi încărcați dovada plății.",

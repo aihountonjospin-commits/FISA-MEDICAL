@@ -171,6 +171,8 @@
   "card.issuer": "Issuing authority",
   "card.issuer_value": "FISA — Membership Office",
   "card.back.lost": "If lost, please return this card to FISA — contact@fisa-assistance.eu",
+  "card.org": "International Solidarity and Aid Fund",
+  "card.motto": "Solidarity that opens new perspectives.",
   "status.awaiting_payment": "Payment of fees pending",
   "status.payment_review": "Payment under review",
   "statusDesc.awaiting_payment": "Your application has been accepted. To confirm your membership, pay the membership fee by bank transfer following the instructions below, then upload your proof of payment.",

@@ -171,6 +171,8 @@
   "card.issuer": "Autoridad emisora",
   "card.issuer_value": "FISA — Servicio de adhesiones",
   "card.back.lost": "En caso de pérdida, devuelva esta tarjeta a FISA — contact@fisa-assistance.eu",
+  "card.org": "Fondo Internacional de Solidaridad y Ayuda",
+  "card.motto": "La solidaridad que abre nuevas perspectivas.",
   "status.awaiting_payment": "Pago de las cuotas pendiente",
   "status.payment_review": "Pago en verificación",
   "statusDesc.awaiting_payment": "Su solicitud ha sido aceptada. Para confirmar su membresía, pague las cuotas de membresía por transferencia bancaria siguiendo las instrucciones y suba su justificante de pago.",

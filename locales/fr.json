@@ -171,6 +171,8 @@
   "card.issuer": "Autorité émettrice",
   "card.issuer_value": "FISA — Service des adhésions",
   "card.back.lost": "En cas de perte, merci de retourner cette carte à FISA — contact@fisa-assistance.eu",
+  "card.org": "Fonds International de Solidarité et d'Entraide",
+  "card.motto": "La solidarité qui ouvre de nouvelles perspectives.",
   "status.awaiting_payment": "Paiement des frais en attente",
   "status.payment_review": "Paiement en cours de vérification",
   "statusDesc.awaiting_payment": "Votre dossier est accepté. Pour confirmer votre adhésion, réglez les frais d'adhésion par virement en suivant les instructions ci-dessous, puis déposez votre justificatif.",
