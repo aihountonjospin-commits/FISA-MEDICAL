@@ -218,3 +218,16 @@ body.modal-open { overflow: hidden; }
 .pv-why { margin: 10px 0 8px; padding: 10px 12px; border-radius: 10px; background: #EEF4FB; color: #17324F; font-size: .93rem; line-height: 1.45; }
 .pv-why strong { display: block; margin-bottom: 2px; color: #0B3F73; }
 @media (max-width: 700px) { .pv-body { gap: 12px; } .pv-photo { width: 76px; height: 98px; flex-basis: 76px; } .pv-pay { padding: 14px 16px; } .pv-pay .btn { width: 100%; } }
+
+/* Aperçu réaliste de la carte dans l'espace personnel + accès personnels */
+.access-keep { margin: 0 0 16px; padding: 12px 16px; border: 1px solid #BFE3DC; background: #EEF8F5; border-radius: 12px; text-align: left; }
+.access-keep-title { margin: 0 0 8px; color: #0B3F73; }
+.pv-real .pv-name { font-size: 1.18rem; font-weight: 800; color: #0B1A33; line-height: 1.2; }
+.pv-real .pv-meta { font-size: .84rem; color: #35506E; }
+.pv-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; padding: 0 16px 12px; }
+.pv-grid > div { border-top: 1px solid #D8E3F1; padding-top: 8px; display: flex; flex-direction: column; gap: 2px; }
+.pv-grid span { font-size: .64rem; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: #6B7C92; }
+.pv-grid b { font-size: .86rem; color: #0B1A33; }
+.pv-foot { padding: 0 16px 14px; display: flex; align-items: flex-end; justify-content: space-between; gap: 10px; }
+.pv-foot .pv-sign { max-width: 180px; max-height: 44px; }
+@media (max-width: 700px) { .pv-grid { grid-template-columns: 1fr 1fr; } }
