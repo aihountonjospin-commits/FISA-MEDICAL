@@ -376,7 +376,9 @@
       byId('consent').checked = false;
       state.photo = null; renderPhoto();
       resetSignature();
+      /* affichage automatique de l'espace personnel : aperçu réel de la carte puis paiement */
       showFace('success');
+      location.hash = '#/suivi';
       H.toast(H.t('success.toast'), 'ok');
     }, function () { btn.disabled = false; H.toast(H.t('api.server'), 'err'); });
   }
@@ -392,6 +394,7 @@
     byId('accessCard').hidden = false;
     byId('dossierView').hidden = true;
     var pb = byId('payBox'); if (pb) pb.hidden = true;
+    var cp = byId('cardPreviewBox'); if (cp) cp.hidden = true;
     var e = byId('accessError');
     if (err) { e.textContent = err; e.hidden = false; } else { e.textContent = ''; e.hidden = true; }
   }
@@ -432,6 +435,51 @@
       mcSt.className = 'hint mc-status' + (inv ? ' is-invalid' : '');
     }
     loadMemberPhoto();
+  }
+
+  /* ====================== APERÇU RÉEL DE LA CARTE (avant émission) ====================== */
+  var pvAssets = { photo: null, sig: null };
+  function resetPreviewAssets() {
+    ['photo', 'sig'].forEach(function (k) {
+      if (pvAssets[k]) { try { URL.revokeObjectURL(pvAssets[k]); } catch (e) { /* ignore */ } pvAssets[k] = null; }
+    });
+  }
+  function loadPreviewAssets() {
+    var img = byId('dvPhoto');
+    if (img) {
+      if (pvAssets.photo) { img.src = pvAssets.photo; img.hidden = false; }
+      else {
+        fetch('/api/tracking/photo', { headers: { 'X-Hope-Lang': H.locale } }).then(function (r) { if (!r.ok) throw new Error('no photo'); return r.blob(); })
+          .then(function (b) { pvAssets.photo = URL.createObjectURL(b); img.src = pvAssets.photo; img.hidden = false; })
+          .catch(function () { img.removeAttribute('src'); img.hidden = true; });
+      }
+    }
+    var sg = byId('dvSign');
+    if (sg) {
+      if (pvAssets.sig) { sg.src = pvAssets.sig; sg.hidden = false; }
+      else {
+        fetch('/api/tracking/signature', { headers: { 'X-Hope-Lang': H.locale } }).then(function (r) { if (!r.ok) throw new Error('no sig'); return r.blob(); })
+          .then(function (b) { pvAssets.sig = URL.createObjectURL(b); sg.src = pvAssets.sig; sg.hidden = false; })
+          .catch(function () { sg.removeAttribute('src'); sg.hidden = true; });
+      }
+    }
+  }
+  function renderCardPreview(d) {
+    var box = byId('cardPreviewBox'); if (!box) return;
+    var issued = !!(d.member && d.member.member_no);
+    var show = !issued && d.status !== 'rejected';
+    box.hidden = !show;
+    if (!show) return;
+    byId('dvName').textContent = ((d.first_name || '') + ' ' + (d.last_name || '')).trim() || '—';
+    var bits = [];
+    if (d.birth_date) bits.push(H.t('card.birth') + ' ' + dateShort(d.birth_date));
+    if (d.country) bits.push(H.t('card.country') + ' ' + d.country);
+    byId('dvMeta').textContent = bits.join('  ·  ');
+    byId('dvRef').textContent = d.reference || '';
+    byId('dvNo').textContent = '—';
+    byId('dvCode').textContent = '—';
+    byId('dvValid').textContent = H.t('preview.atIssue');
+    loadPreviewAssets();
   }
 
   /* ============================ FRAIS D'ADHÉSION ============================ */
@@ -501,7 +549,17 @@
     pill.className = 'status-pill st-' + d.status;
     byId('statusTitle').textContent = H.statusLabel(d.status);
     byId('statusDesc').textContent = H.t('statusDesc.' + d.status);
+    if (state.pvRef !== d.reference) { resetPreviewAssets(); state.pvRef = d.reference; }
+    var na = byId('newAccessBox');
+    if (na) {
+      if (state.sent && state.sent.reference) {
+        byId('newRef').textContent = state.sent.reference;
+        byId('newCode').textContent = state.sent.code;
+        na.hidden = false;
+      } else na.hidden = true;
+    }
     renderMember(d);
+    renderCardPreview(d);
     renderPayment(d);
     var tl = byId('timeline');
     tl.textContent = '';
